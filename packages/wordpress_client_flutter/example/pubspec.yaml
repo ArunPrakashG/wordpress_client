@@ -1,0 +1,12 @@
+name: wordpress_client_flutter_example
+publish_to: none
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  wordpress_client_flutter:
+    path: ..
