@@ -123,6 +123,5 @@ final class Revision implements ISelfRepresentative {
       deepHash(guid) ^
       deepHash(title) ^
       deepHash(content) ^
-      deepHash(excerpt) ^
-      deepHash(self);
+      deepHash(excerpt);
 }

@@ -94,6 +94,5 @@ final class NavMenu implements ISelfRepresentative {
       (description?.hashCode ?? 0) ^
       (meta?.hashCode ?? 0) ^
       deepHash(locations) ^
-      (autoAdd?.hashCode ?? 0) ^
-      deepHash(self);
+      (autoAdd?.hashCode ?? 0);
 }

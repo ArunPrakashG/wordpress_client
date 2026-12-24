@@ -71,6 +71,5 @@ final class WidgetType implements ISelfRepresentative {
       deepHash(name) ^
       deepHash(description) ^
       deepHash(isMulti) ^
-      deepHash(classname) ^
-      deepHash(self);
+      deepHash(classname);
 }

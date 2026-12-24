@@ -26,20 +26,12 @@ final class CategoriesExtensions
     int perPage = 100,
     RequestContext? context,
   }) async {
-    final first = await _iface
-        .list(ListCategoryRequest(perPage: perPage, context: context))
-        .then((r) => r.asSuccess());
-    final totalPages = first.totalPagesCount;
-    final all = <Category>[...first.data];
-    for (var p = 2; p <= totalPages; p++) {
-      final next = await _iface
-          .list(
-            ListCategoryRequest(page: p, perPage: perPage, context: context),
-          )
-          .then((r) => r.asSuccess());
-      all.addAll(next.data);
-    }
-    return all;
+    final all = await _iface.listAll(
+      ListCategoryRequest(context: context),
+      perPage: perPage,
+    );
+
+    return all.asSuccess().data;
   }
 }
 

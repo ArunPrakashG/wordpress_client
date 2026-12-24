@@ -1,3 +1,21 @@
+## 10.4.0
+
+Faster where an app waits. The numbers are from a desktop computer, before and after; `benchmark/benchmark.dart` repeats them.
+
+Added
+
+- **`DirectoryCacheStore`** (`package:wordpress_client/io.dart`): a cache that survives restarts, with one file per response. Saving one response takes under 1 ms however many are stored, and large ones are decoded on another isolate. Use it instead of `FileCacheStore` in Flutter apps.
+- `flush()` on `JsonCacheStore` and `FileCacheStore`.
+
+Changed
+
+- **Connections stay open for 15 seconds instead of 3**, or for as long as the server allows when that is less. Opening a post 5 seconds after its list loaded took about 1000 ms and now takes 300 to 490 ms on wordpress.org, because no new TLS handshake is needed. A read that meets a connection the server has just closed is sent again; a write is not. `dispose()` closes idle connections. Clients given their own `Dio` are not affected.
+- **`listAll` fetches up to four pages at the same time**: 1000 posts from a server that takes 100 ms per page went from 1200 to 490 ms. `maxConcurrentRequests` lowers it. `listPages` is still lazy.
+- **`JsonCacheStore` and `FileCacheStore` save in the background**, and encode only the response that changed. Saving one of 200 large responses held up the app for 450 ms, now 19 ms. A response no longer waits for the disk, and a failed save no longer fails the request: call `flush()` to wait for the save and see its error. Saved caches from older versions are still read.
+- Models decode more than twice as fast, and `parsedText` is worked out once per object, not on every build.
+- `hashCode` of models no longer walks the whole JSON.
+- Without a statistics callback, request URLs are no longer counted, so memory does not grow with every address requested.
+
 ## 10.3.1
 
 Fixed

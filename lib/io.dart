@@ -9,13 +9,15 @@
 ///
 /// final dir = (await getApplicationSupportDirectory()).path;
 /// final queue = OfflineWriteQueue(store: FileWriteQueueStore('$dir/wp_queue.json'));
-/// final cache = CacheMiddleware(cache: FileCacheStore('$dir/wp_cache.json'));
+/// final cache = CacheMiddleware(cache: DirectoryCacheStore('$dir/wp_cache'));
 /// ```
 library;
 
 import 'dart:io';
 
 import 'wordpress_client.dart';
+
+export 'src/cache/stores/directory_cache_store.dart';
 
 /// Reads [path], or null when the file does not exist yet.
 Future<String?> _read(String path) async {
@@ -25,13 +27,15 @@ Future<String?> _read(String path) async {
 }
 
 /// Writes [contents] to a sibling temporary file and renames it over [path],
-/// so a crash mid-write never leaves a truncated file behind.
-Future<void> _write(String path, String contents) async {
+/// so a crash mid-write never leaves a truncated file behind. [flush] waits
+/// for the disk itself: queued writes must survive a power cut, a cache need
+/// not.
+Future<void> _write(String path, String contents, {bool flush = true}) async {
   final file = File(path);
   await file.parent.create(recursive: true);
 
   final temp = File('$path.tmp');
-  await temp.writeAsString(contents, flush: true);
+  await temp.writeAsString(contents, flush: flush);
   await temp.rename(path);
 }
 
@@ -61,11 +65,14 @@ final class FileWriteQueueStore implements WriteQueueStore {
 
 /// A [JsonCacheStore] kept in the file at [path] (created on first write,
 /// with any missing parent directories).
+///
+/// The whole file is written on every change. Prefer [DirectoryCacheStore],
+/// which stays fast with many or large responses.
 final class FileCacheStore implements ISelectiveCache<WordpressRawResponse> {
   FileCacheStore(this.path, {int maxEntries = 200})
       : _store = JsonCacheStore(
           read: () => _read(path),
-          write: (contents) => _write(path, contents),
+          write: (contents) => _write(path, contents, flush: false),
           maxEntries: maxEntries,
         );
 
@@ -94,4 +101,7 @@ final class FileCacheStore implements ISelectiveCache<WordpressRawResponse> {
 
   @override
   Future<void> clear() => _store.clear();
+
+  /// Completes when every change made so far is saved.
+  Future<void> flush() => _store.flush();
 }

@@ -151,8 +151,7 @@ final class PostType implements ISelfRepresentative {
         deepHash(restNamespace) ^
         deepHash(visibility) ^
         deepHash(icon) ^
-        deepHash(viewable) ^
-        deepHash(self);
+        deepHash(viewable);
   }
 
   @override

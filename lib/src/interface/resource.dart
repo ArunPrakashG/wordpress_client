@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../../wordpress_client.dart';
+import '../operations/list.dart' show pagesAhead;
 import '../utilities/rest_root.dart';
 
 /// A typed client for any REST collection: a custom post type, a custom
@@ -134,11 +135,17 @@ final class ResourceInterface<T> extends IRequestInterface {
     CancelToken? cancelToken,
   }) {
     return collectPages<T>(
-      listPages(
-        query: query,
+      walkPages<T>(
+        (page, size) => list(
+          page: page,
+          perPage: size,
+          query: query,
+          cancelToken: cancelToken,
+        ),
         perPage: perPage,
         maxPages: maxPages,
-        cancelToken: cancelToken,
+        ahead: pagesAhead,
+        aheadItems: maxItems,
       ),
       maxItems: maxItems,
     );

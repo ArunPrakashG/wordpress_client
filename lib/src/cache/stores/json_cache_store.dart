@@ -3,69 +3,63 @@ import 'dart:convert';
 
 import '../../responses/wordpress_raw_response.dart';
 import '../../utilities/json_persistence.dart';
-import '../cache_entry.dart';
 import '../selective_cache.dart';
 
-/// A cache for `CacheMiddleware` saved as one JSON document through two
-/// callbacks, so cached responses survive app restarts on any text storage:
-/// `shared_preferences`, a file, browser `localStorage`.
+/// A cache that survives restarts, kept as one text document that [read] and
+/// [write] load and save: a file, a `shared_preferences` key, `localStorage`.
 ///
 /// ```dart
-/// final prefs = await SharedPreferences.getInstance();
 /// final cache = JsonCacheStore(
 ///   read: () async => prefs.getString('wp_cache'),
-///   write: (json) => prefs.setString('wp_cache', json),
+///   write: (text) => prefs.setString('wp_cache', text),
 /// );
-/// final client = WordpressClient.forSite(
-///   siteUrl: siteUrl,
-///   bootstrapper: (b) => b.withMiddleware(CacheMiddleware(cache: cache)).build(),
-/// );
+/// b.withMiddleware(CacheMiddleware(cache: cache));
 /// ```
 ///
-/// Request headers are not saved, so credentials never reach the storage
-/// (cache keys only hold a one-way digest of them). Responses whose body is
-/// not JSON are kept in memory only. Beyond [maxEntries] the least recently
-/// stored entries are dropped. The document is read once, on first use, and
-/// written after every change; `package:wordpress_client/io.dart` has a
-/// file-backed `FileCacheStore`.
+/// The whole document is written on every change, so this suits small caches
+/// and the web. With `dart:io`, `DirectoryCacheStore` (from
+/// `package:wordpress_client/io.dart`) writes only what changed.
+///
+/// Changes are visible at once and saved in the background, so a response
+/// never waits for the disk. Changes made while a save is running are saved
+/// together. Call [flush] to wait for the save.
+///
+/// Holds up to [maxEntries] responses; the least recently used one makes room.
+/// Bodies that are not JSON are kept in memory only.
 final class JsonCacheStore implements ISelectiveCache<WordpressRawResponse> {
   JsonCacheStore({
     required PersistRead read,
     required PersistWrite write,
     this.maxEntries = 200,
   })  : assert(maxEntries > 0, 'maxEntries must be positive'),
-        _persistence = JsonPersistence(read: read, write: write);
+        _read = read,
+        _write = write;
 
-  /// The most entries kept. Older ones are dropped first.
+  /// The first line of a document. Older versions wrote one JSON object.
+  static const String _header = 'wordpress_client cache 2';
+
+  /// The most responses kept.
   final int maxEntries;
 
-  final JsonPersistence _persistence;
-  Future<Map<String, CacheEntry<WordpressRawResponse>>>? _entries;
+  final PersistRead _read;
+  final PersistWrite _write;
+  Future<Map<String, _Entry>>? _entries;
 
-  Future<Map<String, CacheEntry<WordpressRawResponse>>> _load() {
-    return _entries ??= _persistence.load().then((document) {
-      final entries = <String, CacheEntry<WordpressRawResponse>>{};
-      if (document is! Map) {
+  Future<void> _saving = Future.value();
+  bool _saveQueued = false;
+  (Object, StackTrace)? _failure;
+
+  Future<Map<String, _Entry>> _load() {
+    return _entries ??= _read().then((text) {
+      final entries = <String, _Entry>{};
+      if (text == null || text.isEmpty) {
         return entries;
       }
 
-      for (final MapEntry(:key, :value) in document.entries) {
-        try {
-          final json = (value as Map).cast<String, dynamic>();
-          final expires = json['expiresAt'] as int?;
-          final entry = CacheEntry(
-            WordpressRawResponse.fromJson(
-              (json['response'] as Map).cast<String, dynamic>(),
-            ),
-            expires == null
-                ? null
-                : DateTime.fromMillisecondsSinceEpoch(expires),
-          );
-          if (!entry.isExpired) {
-            entries[key as String] = entry;
-          }
-        } catch (_) {
-          // Skip an entry that was saved by an incompatible version.
+      final found = text.startsWith(_header) ? _parse(text) : _parseOld(text);
+      for (final (key, entry) in found) {
+        if (!entry.isExpired) {
+          entries[key] = entry;
         }
       }
 
@@ -73,23 +67,86 @@ final class JsonCacheStore implements ISelectiveCache<WordpressRawResponse> {
     });
   }
 
-  Future<void> _save(Map<String, CacheEntry<WordpressRawResponse>> entries) {
-    final document = <String, Object?>{};
-    for (final MapEntry(:key, :value) in entries.entries) {
-      final json = {
-        'expiresAt': value.expiryTime?.millisecondsSinceEpoch,
-        'response': value.value.toJson(),
-      };
-
+  /// Reads the keys and expiry times. The responses, nearly all of the text,
+  /// are decoded when they are asked for.
+  static Iterable<(String, _Entry)> _parse(String text) sync* {
+    for (final line in const LineSplitter().convert(text).skip(1)) {
       try {
-        jsonEncode(json);
-        document[key] = json;
+        final tab = line.indexOf('\t');
+        final [key as String, expires as int?] =
+            jsonDecode(line.substring(0, tab)) as List<dynamic>;
+        yield (key, _Entry(expires: expires, json: line.substring(tab + 1)));
       } catch (_) {
-        // Not JSON (bytes, a stream): served from memory, never saved.
+        // Skip a damaged line.
       }
     }
+  }
 
-    return _persistence.save(document);
+  static Iterable<(String, _Entry)> _parseOld(String text) sync* {
+    final Object? document;
+    try {
+      document = jsonDecode(text);
+    } on FormatException {
+      return;
+    }
+
+    if (document is! Map<String, dynamic>) {
+      return;
+    }
+
+    for (final MapEntry(:key, :value) in document.entries) {
+      if (value case {'response': final Map<String, dynamic> response}) {
+        yield (
+          key,
+          _Entry(
+            expires: value['expiresAt'] as int?,
+            json: jsonEncode(response),
+          ),
+        );
+      }
+    }
+  }
+
+  void _save(Map<String, _Entry> entries) {
+    if (_saveQueued) {
+      return;
+    }
+
+    _saveQueued = true;
+    _saving = _saving.then((_) async {
+      _saveQueued = false;
+
+      final document = StringBuffer(_header);
+      for (final MapEntry(:key, value: entry) in entries.entries) {
+        if (entry.json != null) {
+          document
+            ..write('\n')
+            ..write(jsonEncode([key, entry.expires]))
+            ..write('\t')
+            ..write(entry.json);
+        }
+      }
+
+      try {
+        await _write(document.toString());
+        _failure = null;
+      } catch (error, stackTrace) {
+        // The cache still works from memory; flush() reports it.
+        _failure = (error, stackTrace);
+      }
+    });
+  }
+
+  /// Completes when every change made so far is saved. Throws what the last
+  /// save threw.
+  Future<void> flush() async {
+    // Changes wait for the document to be loaded first.
+    await _entries;
+    await _saving;
+
+    if (_failure case (final error, final stackTrace)) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 
   @override
@@ -101,40 +158,45 @@ final class JsonCacheStore implements ISelectiveCache<WordpressRawResponse> {
     final entries = await _load();
     entries
       ..remove(key)
-      ..[key] = CacheEntry(
-        value,
-        expiry == null ? null : DateTime.now().add(expiry),
+      ..[key] = _Entry(
+        value: value,
+        json: encodeResponse(value),
+        expires: expiry == null
+            ? null
+            : DateTime.now().add(expiry).millisecondsSinceEpoch,
       );
 
     while (entries.length > maxEntries) {
       entries.remove(entries.keys.first);
     }
 
-    await _save(entries);
+    _save(entries);
   }
 
   @override
   Future<WordpressRawResponse?> get(String key) async {
     final entries = await _load();
-    final entry = entries[key];
+    // Maps keep insertion order: the first key is the least recently used.
+    final entry = entries.remove(key);
     if (entry == null) {
       return null;
     }
 
-    if (entry.isExpired) {
-      entries.remove(key);
-      await _save(entries);
+    final value = entry.isExpired ? null : entry.read();
+    if (value == null) {
+      _save(entries);
       return null;
     }
 
-    return entry.value;
+    entries[key] = entry;
+    return value;
   }
 
   @override
   Future<void> remove(String key) async {
     final entries = await _load();
     if (entries.remove(key) != null) {
-      await _save(entries);
+      _save(entries);
     }
   }
 
@@ -144,7 +206,7 @@ final class JsonCacheStore implements ISelectiveCache<WordpressRawResponse> {
     final before = entries.length;
     entries.removeWhere((key, _) => test(key));
     if (entries.length != before) {
-      await _save(entries);
+      _save(entries);
     }
   }
 
@@ -152,6 +214,43 @@ final class JsonCacheStore implements ISelectiveCache<WordpressRawResponse> {
   Future<void> clear() async {
     final entries = await _load();
     entries.clear();
-    await _save(entries);
+    _save(entries);
+  }
+}
+
+/// The JSON [response] is saved as, or null when its body is not JSON (bytes,
+/// a stream).
+String? encodeResponse(WordpressRawResponse response) {
+  try {
+    return jsonEncode(response.toJson());
+  } catch (_) {
+    return null;
+  }
+}
+
+final class _Entry {
+  _Entry({required this.expires, required this.json, this.value});
+
+  /// Milliseconds since the epoch, or null when the entry does not expire.
+  final int? expires;
+
+  /// The saved form of the response, or null when it cannot be saved.
+  final String? json;
+
+  /// The response, once it has been decoded.
+  WordpressRawResponse? value;
+
+  bool get isExpired =>
+      expires != null && DateTime.now().millisecondsSinceEpoch > expires!;
+
+  /// The response, or null when it was saved by an incompatible version.
+  WordpressRawResponse? read() {
+    try {
+      return value ??= WordpressRawResponse.fromJson(
+        jsonDecode(json!) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 }

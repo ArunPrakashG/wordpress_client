@@ -216,8 +216,7 @@ final class User implements ISelfRepresentative {
         deepHash(link) ^
         deepHash(slug) ^
         deepHash(roles) ^
-        deepHash(avatarUrls) ^
-        deepHash(self);
+        deepHash(avatarUrls);
   }
 
   @override

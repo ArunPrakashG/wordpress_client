@@ -104,6 +104,5 @@ final class Sidebar implements ISelfRepresentative {
       deepHash(beforeTitle) ^
       deepHash(afterTitle) ^
       deepHash(status) ^
-      deepHash(widgets) ^
-      deepHash(self);
+      deepHash(widgets);
 }

@@ -300,8 +300,7 @@ final class WordpressPage implements ISelfRepresentative {
         deepHash(generatedSlug) ^
         deepHash(parent) ^
         deepHash(menuOrder) ^
-        deepHash(meta) ^
-        deepHash(self);
+        deepHash(meta);
   }
 }
 

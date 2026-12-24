@@ -103,6 +103,5 @@ final class PostStatus implements ISelfRepresentative {
       deepHash(showInAdminAllList) ^
       deepHash(showInAdminStatusList) ^
       deepHash(dateFloating) ^
-      deepHash(links) ^
-      deepHash(self);
+      deepHash(links);
 }

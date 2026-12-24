@@ -29,18 +29,12 @@ final class PostsExtensions implements IInterfaceExtensions<Post, int> {
     int perPage = 100,
     RequestContext? context,
   }) async {
-    final first = await _iface
-        .list(ListPostRequest(perPage: perPage, context: context))
-        .then((r) => r.asSuccess());
-    final totalPages = first.totalPagesCount;
-    final all = <Post>[...first.data];
-    for (var p = 2; p <= totalPages; p++) {
-      final next = await _iface
-          .list(ListPostRequest(page: p, perPage: perPage, context: context))
-          .then((r) => r.asSuccess());
-      all.addAll(next.data);
-    }
-    return all;
+    final all = await _iface.listAll(
+      ListPostRequest(context: context),
+      perPage: perPage,
+    );
+
+    return all.asSuccess().data;
   }
 }
 

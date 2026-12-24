@@ -115,8 +115,7 @@ final class Tag implements ISelfRepresentative {
         deepHash(name) ^
         deepHash(slug) ^
         deepHash(taxonomy) ^
-        deepHash(meta) ^
-        deepHash(self);
+        deepHash(meta);
   }
 
   @override
