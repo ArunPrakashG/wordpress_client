@@ -1,0 +1,82 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-24T15:22:00Z"
+ },
+ "title": "WordPress widgets for Flutter",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Foundations.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 720,
+   "title": "Foundations"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 840,
+   "w": 390,
+   "h": 844,
+   "title": "Post list"
+  },
+  "SignIn.dc.html": {
+   "x": 470,
+   "y": 840,
+   "w": 390,
+   "h": 844,
+   "title": "Sign in"
+  },
+  "Loading.dc.html": {
+   "x": 940,
+   "y": 840,
+   "w": 390,
+   "h": 844,
+   "title": "Loading"
+  },
+  "Failed.dc.html": {
+   "x": 1410,
+   "y": 840,
+   "w": 390,
+   "h": 844,
+   "title": "Could not load"
+  },
+  "Empty.dc.html": {
+   "x": 1880,
+   "y": 840,
+   "w": 390,
+   "h": 844,
+   "title": "No posts"
+  },
+  "OtherApp.dc.html": {
+   "x": 2350,
+   "y": 840,
+   "w": 390,
+   "h": 844,
+   "title": "The same list in another app"
+  },
+  "Password.dc.html": {
+   "x": 2820,
+   "y": 840,
+   "w": 390,
+   "h": 844,
+   "title": "Sign in with a password"
+  }
+ },
+ "order": [
+  "Foundations.dc.html",
+  "Main.dc.html",
+  "SignIn.dc.html",
+  "Loading.dc.html",
+  "Failed.dc.html",
+  "Empty.dc.html",
+  "OtherApp.dc.html",
+  "Password.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

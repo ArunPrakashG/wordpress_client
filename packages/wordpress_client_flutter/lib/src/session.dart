@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:wordpress_client/flutter.dart';
 
@@ -40,6 +41,21 @@ final class SecureCredentialStore implements CredentialStore {
   @override
   Future<void> delete() => storage.delete(key: key);
 }
+
+/// Opens [url] in the browser and completes with the address the site sent the
+/// user back to, or with null when they closed the browser.
+///
+/// With the `flutter_web_auth_2` package:
+///
+/// ```dart
+/// (url, callback) async => Uri.parse(
+///   await FlutterWebAuth2.authenticate(
+///     url: '$url',
+///     callbackUrlScheme: callback.scheme,
+///   ),
+/// )
+/// ```
+typedef OpenBrowser = Future<Uri?> Function(Uri url, Uri callback);
 
 /// Thrown by [WordpressSession.signIn] when sending the password would not be
 /// safe.
@@ -116,7 +132,63 @@ class WordpressSession extends ChangeNotifier {
   }) async {
     final api = await WordpressClient.findRestApi(site);
     _checkSafe(site, api);
+    return _signIn(api, username, applicationPassword);
+  }
 
+  /// Signs in to [site] on the site's own approval page, so that nobody types
+  /// a password into the app.
+  ///
+  /// The site sends the user back to [callback], an address your app handles,
+  /// such as `myapp://signed-in`. [appName] is what the page and the user's
+  /// profile call the app; [appId], a UUID, groups its sign-ins there.
+  ///
+  /// Returns null when the user declined or closed the browser. Throws like
+  /// [signIn], a [StateError] when the site has application passwords turned
+  /// off, and a [FormatException] when the answer is not from this sign-in.
+  Future<WordpressResponse<User>?> signInWithBrowser({
+    required String site,
+    required String appName,
+    required Uri callback,
+    required OpenBrowser openBrowser,
+    String? appId,
+  }) async {
+    final api = await WordpressClient.findRestApi(site);
+    _checkSafe(site, api);
+
+    final flow = AppPasswordFlow.fromDiscovery(
+      await WordpressClient.discoverAndClose(api),
+      appName: appName,
+      // WordPress adds success=false to it when the user declines.
+      successUrl: callback,
+      appId: appId,
+    );
+    _checkSafe(site, flow.authorizationEndpoint);
+
+    final Uri? answer;
+    try {
+      answer = await openBrowser(flow.authorizeUrl, callback);
+    } on PlatformException catch (error) {
+      if (error.code == 'CANCELED') {
+        return null;
+      }
+      rethrow;
+    }
+
+    return switch (answer == null ? null : flow.parseCallback(answer)) {
+      AppPasswordGranted(:final userLogin, :final password) => _signIn(
+        api,
+        userLogin,
+        password,
+      ),
+      _ => null,
+    };
+  }
+
+  Future<WordpressResponse<User>> _signIn(
+    Uri api,
+    String username,
+    String applicationPassword,
+  ) async {
     final client = _connect(api, username, applicationPassword);
     final WordpressResponse<User> response;
     try {

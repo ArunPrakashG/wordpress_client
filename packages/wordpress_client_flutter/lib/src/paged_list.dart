@@ -8,7 +8,26 @@ import 'package:wordpress_client/flutter.dart';
 typedef FetchPage<T> =
     Future<WordpressResponse<List<T>>> Function(int page, int perPage);
 
+/// What a screen that shows a [PagedList] has to draw.
+enum PagedListStage {
+  /// The first page is on its way, or was not asked for yet.
+  loading,
+
+  /// The first page did not load. See [PagedList.failure].
+  failed,
+
+  /// The site has nothing to show.
+  empty,
+
+  /// There are items. [PagedList.isLoading] and [PagedList.failure] are then
+  /// about the next page, or about a refresh.
+  ready,
+}
+
 /// A WordPress list that grows as the user scrolls.
+///
+/// It holds the state and draws nothing, so any widget can show it, and
+/// another one can take over without loading anything again.
 ///
 /// ```dart
 /// final posts = PagedList<Post>(
@@ -38,9 +57,25 @@ class PagedList<T> extends ChangeNotifier {
     this.perPage = 20,
   }) : assert(perPage > 0 && perPage <= 100, 'WordPress allows 1 to 100'),
        _fetch = fetch,
+       _convert = _same,
        _id = id;
 
-  final FetchPage<T> _fetch;
+  PagedList._(this._fetch, this._convert, this._id, this.perPage)
+    : assert(perPage > 0 && perPage <= 100, 'WordPress allows 1 to 100');
+
+  /// A list of what [convert] makes of the items [fetch] loads. Each item is
+  /// converted once, when its page arrives.
+  static PagedList<T> converted<S, T>(
+    FetchPage<S> fetch, {
+    required T Function(S item) convert,
+    required int Function(T item) id,
+    int perPage = 20,
+  }) => PagedList._(fetch, (item) => convert(item as S), id, perPage);
+
+  static T _same<T>(Object? item) => item as T;
+
+  final FetchPage<Object?> _fetch;
+  final T Function(Object? item) _convert;
   final int Function(T item) _id;
 
   /// How many items a page holds.
@@ -51,7 +86,7 @@ class PagedList<T> extends ChangeNotifier {
   int _pages = 0;
   bool _hasMore = true;
   int? _total;
-  WordpressFailureResponse<List<T>>? _failure;
+  WordpressFailureResponse<Object?>? _failure;
 
   Future<void>? _loading;
   int _generation = 0;
@@ -59,6 +94,19 @@ class PagedList<T> extends ChangeNotifier {
 
   /// The items loaded so far.
   late List<T> items = UnmodifiableListView(_items);
+
+  /// What to draw.
+  PagedListStage get stage {
+    if (_items.isNotEmpty) {
+      return PagedListStage.ready;
+    }
+    if (_failure != null) {
+      return PagedListStage.failed;
+    }
+    return _pages > 0 && !isLoading
+        ? PagedListStage.empty
+        : PagedListStage.loading;
+  }
 
   /// Whether a page is being fetched.
   bool get isLoading => _loading != null;
@@ -70,7 +118,7 @@ class PagedList<T> extends ChangeNotifier {
   int? get total => _total;
 
   /// Why the last page did not load, or null. [loadMore] tries it again.
-  WordpressFailureResponse<List<T>>? get failure => _failure;
+  WordpressFailureResponse<Object?>? get failure => _failure;
 
   /// Call this from an `itemBuilder`. Loads the next page when the item at
   /// [index] is within half a page of the end, so that scrolling rarely has to
@@ -89,6 +137,18 @@ class PagedList<T> extends ChangeNotifier {
         unawaited(loadMore());
       }
     });
+  }
+
+  /// Loads the first page if nothing was asked for yet. A widget calls this
+  /// when it appears.
+  void start() {
+    if (_pages == 0 && !isLoading && _failure == null) {
+      scheduleMicrotask(() {
+        if (!_disposed && _pages == 0 && !isLoading) {
+          unawaited(loadMore());
+        }
+      });
+    }
   }
 
   /// Loads the next page. Calls made while one is loading share it.
@@ -122,7 +182,7 @@ class PagedList<T> extends ChangeNotifier {
 
     _loading = null;
     switch (response) {
-      case WordpressSuccessResponse<List<T>>(:final data):
+      case WordpressSuccessResponse<List<Object?>>(:final data):
         if (page == 1) {
           _items = [];
           _ids = {};
@@ -130,13 +190,13 @@ class PagedList<T> extends ChangeNotifier {
         }
 
         // A post published meanwhile moves the last one of a page to the next.
-        _items.addAll(data.where((item) => _ids.add(_id(item))));
+        _items.addAll(data.map(_convert).where((item) => _ids.add(_id(item))));
         _pages = page;
         _total = response.totalCount;
         final pages = response.totalPagesCount;
         _hasMore = pages > 0 ? page < pages : data.length >= perPage;
-      case WordpressFailureResponse<List<T>>():
-        _failure = response;
+      case final WordpressFailureResponse<Object?> failure:
+        _failure = failure;
     }
     _notify();
   }

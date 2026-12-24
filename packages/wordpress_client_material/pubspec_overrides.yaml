@@ -1,0 +1,6 @@
+# Uses the packages in this repository. Not part of the published package.
+dependency_overrides:
+  wordpress_client:
+    path: ../..
+  wordpress_client_flutter:
+    path: ../wordpress_client_flutter

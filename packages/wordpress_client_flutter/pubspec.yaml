@@ -1,5 +1,5 @@
 name: wordpress_client_flutter
-description: WordPress in Flutter apps. Endless lists, the right image size, and sign-in kept in secure storage, built on wordpress_client.
+description: WordPress in Flutter apps, without a look of its own. Endless lists, the right image size, and sign-in kept in secure storage.
 version: 0.1.0-dev.1
 publish_to: none # until the first release is approved
 repository: https://github.com/ArunPrakashG/wordpress_client
