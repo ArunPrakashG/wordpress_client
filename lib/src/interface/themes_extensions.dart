@@ -1,11 +1,12 @@
 import '../../wordpress_client.dart';
 
-final class ThemesExtensions implements IInterfaceExtensions<Theme, String> {
+final class ThemesExtensions
+    implements IInterfaceExtensions<WordpressTheme, String> {
   ThemesExtensions(this._iface);
   final ThemesInterface _iface;
 
   @override
-  Future<WordpressResponse<Theme>> getById(
+  Future<WordpressResponse<WordpressTheme>> getById(
     String stylesheet, {
     RequestContext? context,
   }) {

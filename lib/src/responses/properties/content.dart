@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../enums.dart';
 import '../../utilities/helpers.dart';
 
 /// Represents the content of a WordPress post or page.
@@ -19,9 +20,11 @@ final class Content {
   ///
   /// [protected] is required and indicates whether the content is password-protected.
   /// [rendered] is optional and contains the HTML content of the post.
+  /// [raw] is optional and contains the content as stored, with block markup.
   const Content({
     required this.protected,
     this.rendered,
+    this.raw,
   });
 
   /// Creates a [Content] instance from a JSON map.
@@ -31,6 +34,7 @@ final class Content {
   factory Content.fromJson(Map<String, dynamic> json) {
     return Content(
       rendered: castOrElse(json['rendered']),
+      raw: castOrElse(json['raw']),
       protected: castOrElse(json['protected'], orElse: () => false)!,
     );
   }
@@ -40,16 +44,20 @@ final class Content {
   /// This field may be null if the content is not available or not requested.
   final String? rendered;
 
+  /// The content as it is stored, with its block markup and shortcodes.
+  ///
+  /// Only sent for requests with [RequestContext.edit]. Edit this, not
+  /// [rendered], when the text goes back to the server.
+  final String? raw;
+
   /// Indicates whether the content is password-protected.
   ///
   /// If true, the full content may not be available without authentication.
   final bool protected;
 
-  /// Returns the parsed text content, stripped of HTML tags.
-  ///
-  /// This getter uses the [parseHtmlString] utility function to convert the rendered HTML
-  /// to plain text. Note that this will throw an error if [rendered] is null.
-  String get parsedText => parseHtmlString(rendered!);
+  /// The rendered content as plain text: no HTML tags, and entities such as
+  /// `&#8217;` turned into characters. Empty when [rendered] is null.
+  String get parsedText => parseHtmlString(rendered ?? '');
 
   /// Converts the [Content] instance to a JSON map.
   ///
@@ -59,11 +67,13 @@ final class Content {
     return <String, dynamic>{
       'rendered': rendered,
       'protected': protected,
+      if (raw != null) 'raw': raw,
     };
   }
 
   @override
-  String toString() => 'Content(rendered: $rendered, protected: $protected)';
+  String toString() =>
+      'Content(rendered: $rendered, raw: $raw, protected: $protected)';
 
   @override
   bool operator ==(covariant Content other) {
@@ -71,9 +81,11 @@ final class Content {
       return true;
     }
 
-    return other.rendered == rendered && other.protected == protected;
+    return other.rendered == rendered &&
+        other.raw == raw &&
+        other.protected == protected;
   }
 
   @override
-  int get hashCode => rendered.hashCode ^ protected.hashCode;
+  int get hashCode => Object.hash(rendered, raw, protected);
 }

@@ -2,7 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
+
 import '../library_exports.dart';
+import 'html_entities.dart';
+import 'rest_root.dart';
+
+export 'html_entities.dart';
 
 /// Parses a date from a JSON object with error handling.
 ///
@@ -17,6 +23,32 @@ DateTime? parseDateIfNotNull(dynamic json) {
 
   return DateTime.tryParse(json);
 }
+
+/// Parses a GMT date from the REST API (`date_gmt`, `modified_gmt`).
+///
+/// WordPress sends these without a zone, so they would otherwise be read as
+/// local time. Returns a UTC [DateTime], or null like [parseDateIfNotNull].
+DateTime? parseGmtDateIfNotNull(dynamic json) {
+  final date = parseDateIfNotNull(json);
+  if (date == null || date.isUtc) {
+    return date;
+  }
+
+  return DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+    date.hour,
+    date.minute,
+    date.second,
+    date.millisecond,
+    date.microsecond,
+  );
+}
+
+/// A hash of [value] that is equal for equal JSON: unlike `hashCode`, it looks
+/// inside maps and lists.
+int deepHash(Object? value) => const DeepCollectionEquality().hash(value);
 
 /// Maps a JSON object to a Dart object with error handling.
 ///
@@ -153,8 +185,9 @@ bool isValidRestApiUrl(Uri uri, {bool forceHttps = false}) {
     return false;
   }
 
-  return uri.pathSegments.isNotEmpty &&
-      (uri.pathSegments.contains('wp-json') || isWordpressComApiUrl(uri));
+  return restRootLength(uri) != null ||
+      isWordpressComApiUrl(uri) ||
+      isPlainPermalinkUrl(uri);
 }
 
 /// The WordPress.com REST API host, which also serves Jetpack sites.
@@ -225,13 +258,38 @@ String getRandString(int len) {
 /// Returns true if the value is within the range, false otherwise.
 bool isInRange(int value, int min, int max) => value >= min && value <= max;
 
-/// Removes HTML tags and entities from a string.
+/// Turns HTML into plain text.
 ///
 /// [htmlString] The HTML string to parse.
 ///
-/// Returns the string with all HTML tags and entities removed.
-String parseHtmlString(String htmlString) =>
-    htmlString.replaceAll(RegExp('<[^>]*>|&[^;]+;'), ' ');
+/// Tags, comments, scripts and styles are removed, entities such as `&#8217;`
+/// and `&amp;` become the characters they stand for, and runs of white space
+/// collapse into one space.
+String parseHtmlString(String htmlString) {
+  final text = htmlString
+      .replaceAll(_nonTextHtml, ' ')
+      // Inline tags sit inside words; every other tag separates them.
+      .replaceAll(_inlineTag, '')
+      .replaceAll(_anyTag, ' ');
+
+  return decodeHtmlEntities(text).replaceAll(_whiteSpace, ' ').trim();
+}
+
+final RegExp _nonTextHtml = RegExp(
+  r'<!--.*?-->|<(script|style)\b.*?</\1\s*>',
+  caseSensitive: false,
+  dotAll: true,
+);
+
+final RegExp _inlineTag = RegExp(
+  '</?(?:a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|'
+  r'samp|small|span|strong|sub|sup|time|tt|u|var|wbr)(?:\s[^>]*)?/?>',
+  caseSensitive: false,
+);
+
+final RegExp _anyTag = RegExp('</?[a-z!][^>]*>', caseSensitive: false);
+
+final RegExp _whiteSpace = RegExp(r'\s+');
 
 /// Gets the Type of a generic type parameter.
 ///
@@ -305,7 +363,18 @@ String getMIMETypeFromExtension(String extension) {
     case 'bmp':
       return 'image/bmp';
     case 'tif':
-      return 'image/tif';
+    case 'tiff':
+      return 'image/tiff';
+    case 'webp':
+      return 'image/webp';
+    case 'avif':
+      return 'image/avif';
+    case 'heic':
+      return 'image/heic';
+    case 'heif':
+      return 'image/heif';
+    case 'svg':
+      return 'image/svg+xml';
     case 'ico':
       return 'image/x-icon';
 

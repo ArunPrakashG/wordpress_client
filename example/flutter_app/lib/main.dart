@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-// The package exports `Widget`, a deprecated alias of `WordpressWidget`
-// until 11.0, so hide it.
-import 'package:wordpress_client/wordpress_client.dart' hide Widget;
+import 'package:wordpress_client/flutter.dart';
 
 void main() => runApp(const ExampleApp());
 

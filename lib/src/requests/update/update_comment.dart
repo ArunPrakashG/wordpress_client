@@ -83,7 +83,7 @@ final class UpdateCommentRequest extends IRequest {
   WordpressRequest build(Uri baseUrl) {
     final body = <String, dynamic>{}
       ..addIfNotNull('author', author)
-      ..addIfNotNull('status', status?.name)
+      ..addIfNotNull('status', status?.wireName)
       ..addIfNotNull('author_ip', authorIp)
       ..addIfNotNull('author_url', authorUrl)
       ..addIfNotNull('author_email', authorEmail)

@@ -115,7 +115,7 @@ abstract interface class IQueryBuilder<TSelf extends IQueryBuilder<TSelf>> {
   TSelf withEmbed([List<String>? relations]);
 
   /// Restrict the response to the given fields (`_fields`), which shrinks the
-  /// payload. Fields missing from the response decode as defaults, so use it
-  /// with raw requests or models that tolerate absent fields.
+  /// payload. `id` is always included, because the typed models need it. Other
+  /// missing fields decode as null or a default such as an empty string.
   TSelf withFields(List<String> fields);
 }

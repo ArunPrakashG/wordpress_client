@@ -23,8 +23,8 @@ final class PatternDirectoryItem implements ISelfRepresentative {
   factory PatternDirectoryItem.fromJson(Map<String, dynamic> json) {
     return PatternDirectoryItem(
       id: castOrElse(json['id']),
-      title: castOrElse(json['title']),
-      content: castOrElse(json['content']),
+      title: castOrElse(json['title'], orElse: () => '')!,
+      content: castOrElse(json['content'], orElse: () => '')!,
       description: castOrElse(json['description']),
       viewportWidth: castOrElse(json['viewport_width']),
       categories: mapIterableWithChecks<String>(

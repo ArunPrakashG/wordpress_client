@@ -34,8 +34,8 @@ class BlockType implements ISelfRepresentative {
   });
 
   factory BlockType.fromJson(Map<String, dynamic> json) => BlockType(
-        name: json['name'] as String,
-        title: json['title'] as String,
+        name: json['name'] as String? ?? '',
+        title: json['title'] as String? ?? '',
         description: json['description'] as String?,
         category: json['category'] as String?,
         icon: json['icon'],

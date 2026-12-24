@@ -11,7 +11,7 @@
 /// final queue = OfflineWriteQueue(store: FileWriteQueueStore('$dir/wp_queue.json'));
 /// final cache = CacheMiddleware(cache: FileCacheStore('$dir/wp_cache.json'));
 /// ```
-library wordpress_client.io;
+library;
 
 import 'dart:io';
 

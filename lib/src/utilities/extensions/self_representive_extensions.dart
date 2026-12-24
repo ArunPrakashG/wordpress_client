@@ -46,6 +46,15 @@ extension SelfRepresentiveExtensions on ISelfRepresentative {
 
   dynamic get meta => getField('meta');
 
+  /// The `status` exactly as the server sent it.
+  ///
+  /// The typed `status` of a post or comment has no value for `trash`,
+  /// `spam` or statuses added by plugins, and reads as `pending` for them.
+  String? get rawStatus => getField<String>('status');
+
+  /// Whether the item is in the trash.
+  bool get isTrashed => rawStatus == 'trash';
+
   /// The Advanced Custom Fields values (`acf`), or null when the site does
   /// not expose them.
   Map<String, dynamic>? get acf {

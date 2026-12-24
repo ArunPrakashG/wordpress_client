@@ -110,8 +110,8 @@ base mixin UpdateOperation<T, R extends IRequest> on IRequestInterface {
     return executor.update<T>(wpRequest);
   }
 
-  /// `modified_gmt` has no zone suffix, so models hold it as a local
-  /// [DateTime] with GMT digits. Compare the digits, whatever the zone flag.
+  /// `modified_gmt` has no zone suffix. Models hold it as UTC, but callers may
+  /// have parsed or stored it as local time, so compare the digits only.
   static bool _sameWallClock(DateTime a, DateTime b) {
     DateTime digits(DateTime d) => DateTime.utc(
           d.year,

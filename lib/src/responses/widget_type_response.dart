@@ -67,10 +67,10 @@ final class WidgetType implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      name.hashCode ^
-      description.hashCode ^
-      isMulti.hashCode ^
-      classname.hashCode ^
-      self.hashCode;
+      deepHash(id) ^
+      deepHash(name) ^
+      deepHash(description) ^
+      deepHash(isMulti) ^
+      deepHash(classname) ^
+      deepHash(self);
 }

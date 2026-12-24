@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../../wordpress_client.dart';
+import '../utilities/rest_root.dart';
 
 /// Interface for the WordPress Abilities API (`/wp-abilities/v1`, WordPress 6.9+).
 ///
@@ -22,22 +23,7 @@ final class AbilitiesInterface extends IRequestInterface {
 
   /// The Abilities API root on the client's own origin, e.g.
   /// `https://example.com/wp-json/wp-abilities/v1`.
-  Uri get _root {
-    final base = baseUrl;
-    final segments = base.pathSegments;
-    final marker = segments.indexOf('wp-json');
-    final prefix = marker >= 0
-        ? segments.sublist(0, marker + 1)
-        : <String>[...segments.where((s) => s.isNotEmpty), 'wp-json'];
-
-    return Uri(
-      scheme: base.scheme,
-      userInfo: base.userInfo,
-      host: base.host,
-      port: base.hasPort ? base.port : null,
-      pathSegments: [...prefix, ..._namespace.split('/')],
-    );
-  }
+  Uri get _root => restRoot(baseUrl, _namespace);
 
   WordpressRequest _request(
     List<String> parts, {

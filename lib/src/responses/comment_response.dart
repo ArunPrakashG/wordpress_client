@@ -52,14 +52,14 @@ final class Comment implements ISelfRepresentative {
       authorIp: castOrElse(json['author_ip']),
       authorUserAgent: castOrElse(json['author_user_agent']),
       date: parseDateIfNotNull(castOrElse(json['date'])),
-      dateGmt: parseDateIfNotNull(castOrElse(json['date_gmt'])),
+      dateGmt: parseGmtDateIfNotNull(castOrElse(json['date_gmt'])),
       content: castOrElse(
         json['content'],
         transformer: (value) => Content.fromJson(value as Map<String, dynamic>),
       ),
-      link: castOrElse(json['link']),
+      link: castOrElse(json['link'], orElse: () => '')!,
       status: getCommentStatusFromValue(castOrElse(json['status'])),
-      type: castOrElse(json['type']),
+      type: castOrElse(json['type'], orElse: () => '')!,
       authorAvatarUrls: castOrElse(
         json['author_avatar_urls'],
         transformer: (value) {
@@ -179,24 +179,24 @@ final class Comment implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        post.hashCode ^
-        parent.hashCode ^
-        author.hashCode ^
-        authorName.hashCode ^
-        authorEmail.hashCode ^
-        authorUrl.hashCode ^
-        authorIp.hashCode ^
-        authorUserAgent.hashCode ^
-        date.hashCode ^
-        dateGmt.hashCode ^
-        content.hashCode ^
-        link.hashCode ^
-        status.hashCode ^
-        type.hashCode ^
-        authorAvatarUrls.hashCode ^
-        meta.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(post) ^
+        deepHash(parent) ^
+        deepHash(author) ^
+        deepHash(authorName) ^
+        deepHash(authorEmail) ^
+        deepHash(authorUrl) ^
+        deepHash(authorIp) ^
+        deepHash(authorUserAgent) ^
+        deepHash(date) ^
+        deepHash(dateGmt) ^
+        deepHash(content) ^
+        deepHash(link) ^
+        deepHash(status) ^
+        deepHash(type) ^
+        deepHash(authorAvatarUrls) ^
+        deepHash(meta) ^
+        deepHash(self);
   }
 
   @override

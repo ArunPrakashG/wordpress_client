@@ -11,6 +11,11 @@ final class InternalRequester extends IRequestExecutor {
     this.codableMap, [
     this._configuration = const BootstrapConfiguration(),
   ]) {
+    if (isPlainPermalinkUrl(_baseUrl!)) {
+      _baseUrl = fromPlainPermalink(_baseUrl!);
+      _usePlainPermalinks(true);
+    }
+
     configure(_configuration);
   }
 
@@ -19,6 +24,9 @@ final class InternalRequester extends IRequestExecutor {
 
   final Dio _client;
   Uri? _baseUrl;
+
+  /// Sign-ins and renewals in progress.
+  final Map<IAuthorization, Future<String?>> _signingIn = Map.identity();
   IAuthorization? _defaultAuthorization;
   final Map<String, int> _endPointStatistics = <String, int>{};
   StatisticsCallback? _statisticsCallback;
@@ -62,7 +70,9 @@ final class InternalRequester extends IRequestExecutor {
   /// Moving to another origin drops the default authorization, so credentials
   /// meant for one site are never sent to another. Supply the new credentials
   /// in the same `reconfigure` call, or afterwards.
-  bool _setBaseUrl(Uri url) {
+  bool _setBaseUrl(Uri target) {
+    var url = target;
+
     if (!url.isAbsolute) {
       throw ArgumentError(
         'The provided url is relative. Base URLs should always be an absolute URL.',
@@ -84,6 +94,12 @@ final class InternalRequester extends IRequestExecutor {
       );
     }
 
+    final plain = isPlainPermalinkUrl(url);
+    if (plain) {
+      url = fromPlainPermalink(url);
+    }
+    _usePlainPermalinks(plain);
+
     final originChanged = _baseUrl != null &&
         (_baseUrl!.scheme != url.scheme ||
             _baseUrl!.host != url.host ||
@@ -97,6 +113,19 @@ final class InternalRequester extends IRequestExecutor {
     }
 
     return originChanged;
+  }
+
+  bool get _hasPlainPermalinks =>
+      _client.interceptors.any((i) => i is PlainPermalinkInterceptor);
+
+  /// Sends REST requests as `?rest_route=/...` while the base URL is a plain
+  /// permalink one.
+  void _usePlainPermalinks(bool enabled) {
+    _client.interceptors.removeWhere((i) => i is PlainPermalinkInterceptor);
+
+    if (enabled) {
+      _client.interceptors.add(PlainPermalinkInterceptor());
+    }
   }
 
   @override
@@ -138,6 +167,9 @@ final class InternalRequester extends IRequestExecutor {
         !_client.interceptors.any((i) => i is LogInterceptor)) {
       _client.interceptors.add(
         LogInterceptor(
+          // Request headers hold the credentials. LoggingMiddleware can log
+          // them redacted.
+          requestHeader: false,
           requestBody: true,
           responseBody: true,
         ),
@@ -308,9 +340,13 @@ final class InternalRequester extends IRequestExecutor {
     // The stopwatch spans the whole exchange, including a possible re-auth
     // and retry, and is stopped when the raw response is built.
     Future<Response<T>> run<T>() {
+      // A multipart body can be sent only once; send a copy so that the
+      // original is still there for a retry after a new sign-in.
+      final body = request.body;
+
       return _client.request<T>(
         requestUrl,
-        data: request.body,
+        data: body is FormData ? body.clone() : body,
         cancelToken: request.cancelToken,
         queryParameters: request.queryParameters,
         onSendProgress: request.events?.onSend,
@@ -382,6 +418,10 @@ final class InternalRequester extends IRequestExecutor {
           response.statusCode ?? -RequestErrorType.invalidStatusCode.index;
       request.events?.onResponse?.call(response.data);
 
+      final location = response.headers.value('location');
+      final isRedirect =
+          statusCode >= 300 && statusCode < 400 && location != null;
+
       final raw = WordpressRawResponse(
         data: response.data,
         code: statusCode,
@@ -393,7 +433,10 @@ final class InternalRequester extends IRequestExecutor {
           ...response.extra,
           WordpressRequest.metaAttempts: attempts,
         },
-        message: response.statusMessage,
+        message: isRedirect
+            ? 'The server redirected the request to $location. Use the '
+                'address it points to as the base URL.'
+            : response.statusMessage,
       );
 
       return raw;
@@ -403,7 +446,9 @@ final class InternalRequester extends IRequestExecutor {
     var response = await runWithRetry();
 
     // If unauthorized and auth is required, attempt a single re-auth and retry
-    if (response.statusCode == 401 && request.requireAuth) {
+    if (response.statusCode == 401 &&
+        request.requireAuth &&
+        request.body is! Stream) {
       // Determine the authorizer again (request-specific or default)
       final authorizer = () {
         if (request.authorization != null &&
@@ -414,29 +459,18 @@ final class InternalRequester extends IRequestExecutor {
       }();
 
       if (authorizer != null) {
-        // If UsefulJwtAuth is used, try refresh first by calling authorize without credentials (it uses cookies)
-        // Otherwise, try normal authorize flow
-        await authorizer.initialize(baseUrl: baseUrl);
-        authorizer.clientFactoryProvider(_createAuthDioClient());
-
-        // Try: validate -> authorize (which may refresh) -> set header and retry
-        final refreshed = await guardAsync(
-          function: () async {
-            if (await authorizer.validate()) {
-              return true;
-            }
-            return authorizer.authorize();
-          },
-          onError: (e, s) async => false,
+        final renewed = await guardAsync(
+          function: () => _renewAuthorization(
+            authorizer,
+            rejected: requestHeaders[authorizer.headerKey],
+          ),
+          onError: (_, __) async => null,
         );
 
-        if (refreshed) {
-          final authUrl = await authorizer.generateAuthUrl();
-          if (authUrl != null) {
-            requestHeaders[authorizer.headerKey] = authUrl;
-            // retry once
-            response = await runWithRetry();
-          }
+        if (renewed != null) {
+          requestHeaders[authorizer.headerKey] = renewed;
+          // retry once
+          response = await runWithRetry();
         }
       }
     }
@@ -518,12 +552,18 @@ final class InternalRequester extends IRequestExecutor {
       ),
     );
 
+    // Same transport as the main client, so certificate pinning, proxies and
+    // test adapters apply to sign-in requests too.
+    client.httpClientAdapter = _client.httpClientAdapter;
+
+    if (_hasPlainPermalinks) {
+      client.interceptors.add(PlainPermalinkInterceptor());
+    }
+
     if (_isDebugMode) {
+      // Bodies and headers of sign-in requests are passwords and tokens.
       client.interceptors.add(
-        LogInterceptor(
-          requestBody: true,
-          responseBody: true,
-        ),
+        LogInterceptor(requestHeader: false, responseHeader: false),
       );
     }
 
@@ -533,44 +573,80 @@ final class InternalRequester extends IRequestExecutor {
   Future<WordpressResponse<WordpressDiscovery>> discover() async {
     final request = WordpressRequest(
       method: HttpMethod.get,
-      url: RequestUrl.absolute(
-        Uri.parse(
-          joinAll([
-            baseUrl.origin,
-            baseUrl.pathSegments.first,
-          ]),
-        ),
-      ),
+      url: RequestUrl.absolute(restRoot(baseUrl, '')),
     );
 
-    final response = await execute(request);
+    final response = await raw(request);
+    final data = response.data;
+
+    if (response.isSuccessful && data is! Map<String, dynamic>) {
+      return response
+          .copyWith(
+            code: -RequestErrorType.invalidResponse.index,
+            message: 'The REST API index is not a JSON object.',
+          )
+          .asResponse<WordpressDiscovery>(
+            decoder: (_) => throw StateError('unreachable'),
+          );
+    }
 
     return response.asResponse<WordpressDiscovery>(
-      // ignore: unnecessary_lambdas
-      decoder: (instance) => WordpressDiscovery.fromJson(instance),
+      decoder: (instance) =>
+          WordpressDiscovery.fromJson(instance as Map<String, dynamic>),
     );
   }
 
   Future<({String key, String value})?> _processAuthorization({
     required IAuthorization auth,
   }) async {
-    if (await auth.isAuthenticated()) {
-      return (key: auth.headerKey, value: (await auth.generateAuthUrl())!);
-    }
+    var value =
+        await auth.isAuthenticated() ? await auth.generateAuthUrl() : null;
 
-    auth.clientFactoryProvider(_createAuthDioClient());
+    value ??= await _signIn(auth, auth.authorize);
 
-    await auth.initialize(baseUrl: baseUrl);
+    return value == null ? null : (key: auth.headerKey, value: value);
+  }
 
-    if (await auth.authorize() && await auth.isAuthenticated()) {
-      final authUrl = await auth.generateAuthUrl();
-
-      if (authUrl != null && await auth.isAuthenticated()) {
-        return (key: auth.headerKey, value: authUrl);
+  /// Gets a new header value for [auth] after the server refused [rejected].
+  /// Returns null when there is nothing better to try.
+  Future<String?> _renewAuthorization(
+    IAuthorization auth, {
+    required Object? rejected,
+  }) async {
+    // Another request may have renewed it while this one was in flight.
+    if (!_signingIn.containsKey(auth) && await auth.isAuthenticated()) {
+      final current = await auth.generateAuthUrl();
+      if (current != null && current != rejected) {
+        return current;
       }
     }
 
-    return null;
+    return _signIn(auth, auth.renewAuthorization);
+  }
+
+  /// Runs [action] (a sign-in or a renewal) for [auth] and returns the header
+  /// value it leads to. Requests that need [auth] meanwhile wait for the same
+  /// run instead of signing in again.
+  Future<String?> _signIn(
+    IAuthorization auth,
+    Future<bool> Function() action,
+  ) {
+    Future<String?> run() async {
+      auth.clientFactoryProvider(_createAuthDioClient());
+      await auth.initialize(baseUrl: baseUrl);
+
+      if (!await action() || !await auth.isAuthenticated()) {
+        return null;
+      }
+
+      return auth.generateAuthUrl();
+    }
+
+    // A block body: whenComplete would await the future `remove` returns,
+    // which is this very future.
+    return _signingIn[auth] ??= run().whenComplete(() {
+      _signingIn.remove(auth);
+    });
   }
 
   void _triggerStatistics(String requestUrl) {

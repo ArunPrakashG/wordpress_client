@@ -2,7 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
 import '../../wordpress_client.dart';
-import 'properties/content.dart';
+import '../utilities/helpers.dart';
 
 /// Represents a WordPress page.
 ///
@@ -12,12 +12,12 @@ import 'properties/content.dart';
 /// For more information, see the WordPress REST API handbook:
 /// https://developer.wordpress.org/rest-api/reference/pages/
 @immutable
-final class Page implements ISelfRepresentative {
-  /// Creates a new [Page] instance.
+final class WordpressPage implements ISelfRepresentative {
+  /// Creates a new [WordpressPage] instance.
   ///
   /// All parameters correspond to the properties of a WordPress page as defined
   /// in the REST API.
-  const Page({
+  const WordpressPage({
     required this.id,
     required this.slug,
     required this.status,
@@ -44,15 +44,15 @@ final class Page implements ISelfRepresentative {
     this.generatedSlug,
   });
 
-  /// Creates a [Page] instance from a JSON map.
+  /// Creates a [WordpressPage] instance from a JSON map.
   ///
   /// This factory constructor is used to deserialize page data received from
   /// the WordPress REST API.
-  factory Page.fromJson(Map<String, dynamic> json) {
-    return Page(
+  factory WordpressPage.fromJson(Map<String, dynamic> json) {
+    return WordpressPage(
       id: castOrElse(json['id']),
       date: parseDateIfNotNull(castOrElse(json['date'])),
-      dateGmt: parseDateIfNotNull(castOrElse(json['date_gmt'])),
+      dateGmt: parseGmtDateIfNotNull(castOrElse(json['date_gmt'])),
       menuOrder: castOrElse(json['menu_order'], orElse: () => 0)!,
       parent: castOrElse(json['parent'], orElse: () => 0)!,
       guid: castOrElse(
@@ -60,8 +60,8 @@ final class Page implements ISelfRepresentative {
         transformer: (value) => Content.fromJson(value as Map<String, dynamic>),
       ),
       modified: parseDateIfNotNull(castOrElse(json['modified'])),
-      modifiedGmt: parseDateIfNotNull(castOrElse(json['modified_gmt'])),
-      slug: castOrElse(json['slug']),
+      modifiedGmt: parseGmtDateIfNotNull(castOrElse(json['modified_gmt'])),
+      slug: castOrElse(json['slug'], orElse: () => '')!,
       status: getContentStatusFromValue(castOrElse(json['status'])),
       type: castOrElse(json['type']),
       link: castOrElse(json['link']),
@@ -77,11 +77,11 @@ final class Page implements ISelfRepresentative {
         json['excerpt'],
         transformer: (value) => Content.fromJson(value as Map<String, dynamic>),
       ),
-      author: castOrElse(json['author']),
+      author: castOrElse(json['author'], orElse: () => 0)!,
       featuredMedia: castOrElse(json['featured_media']),
       commentStatus: getStatusFromValue(castOrElse(json['comment_status'])),
       pingStatus: getStatusFromValue(castOrElse(json['ping_status'])),
-      template: castOrElse(json['template']),
+      template: castOrElse(json['template'], orElse: () => '')!,
       permalinkTemplate: castOrElse(json['permalink_template']),
       generatedSlug: castOrElse(json['generated_slug']),
       meta: castOrElse(json['meta']),
@@ -162,8 +162,8 @@ final class Page implements ISelfRepresentative {
   @override
   final Map<String, dynamic> self;
 
-  /// Creates a copy of this [Page] but with the given fields replaced with the new values.
-  Page copyWith({
+  /// Creates a copy of this [WordpressPage] but with the given fields replaced with the new values.
+  WordpressPage copyWith({
     int? id,
     DateTime? date,
     DateTime? dateGmt,
@@ -185,7 +185,7 @@ final class Page implements ISelfRepresentative {
     int? menuOrder,
     Map<String, dynamic>? self,
   }) {
-    return Page(
+    return WordpressPage(
       id: id ?? this.id,
       date: date ?? this.date,
       dateGmt: dateGmt ?? this.dateGmt,
@@ -209,7 +209,7 @@ final class Page implements ISelfRepresentative {
     );
   }
 
-  /// Converts this [Page] instance to a JSON map.
+  /// Converts this [WordpressPage] instance to a JSON map.
   ///
   /// This method is used to serialize the page data for sending to the WordPress REST API.
   Map<String, dynamic> toJson() {
@@ -246,7 +246,7 @@ final class Page implements ISelfRepresentative {
   }
 
   @override
-  bool operator ==(covariant Page other) {
+  bool operator ==(covariant WordpressPage other) {
     if (identical(this, other)) return true;
     final mapEquals = const DeepCollectionEquality().equals;
 
@@ -278,29 +278,33 @@ final class Page implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        date.hashCode ^
-        dateGmt.hashCode ^
-        guid.hashCode ^
-        modified.hashCode ^
-        modifiedGmt.hashCode ^
-        slug.hashCode ^
-        status.hashCode ^
-        type.hashCode ^
-        link.hashCode ^
-        title.hashCode ^
-        content.hashCode ^
-        excerpt.hashCode ^
-        author.hashCode ^
-        featuredMedia.hashCode ^
-        commentStatus.hashCode ^
-        pingStatus.hashCode ^
-        template.hashCode ^
-        permalinkTemplate.hashCode ^
-        generatedSlug.hashCode ^
-        parent.hashCode ^
-        menuOrder.hashCode ^
-        meta.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(date) ^
+        deepHash(dateGmt) ^
+        deepHash(guid) ^
+        deepHash(modified) ^
+        deepHash(modifiedGmt) ^
+        deepHash(slug) ^
+        deepHash(status) ^
+        deepHash(type) ^
+        deepHash(link) ^
+        deepHash(title) ^
+        deepHash(content) ^
+        deepHash(excerpt) ^
+        deepHash(author) ^
+        deepHash(featuredMedia) ^
+        deepHash(commentStatus) ^
+        deepHash(pingStatus) ^
+        deepHash(template) ^
+        deepHash(permalinkTemplate) ^
+        deepHash(generatedSlug) ^
+        deepHash(parent) ^
+        deepHash(menuOrder) ^
+        deepHash(meta) ^
+        deepHash(self);
   }
 }
+
+/// Old name of [WordpressPage]. It clashes with Flutter's `Page`.
+@Deprecated('Use WordpressPage. Page will be removed in 11.0.')
+typedef Page = WordpressPage;

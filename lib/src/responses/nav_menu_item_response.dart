@@ -150,23 +150,23 @@ final class NavMenuItem implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      typeLabel.hashCode ^
-      type.hashCode ^
-      status.hashCode ^
+      deepHash(id) ^
+      deepHash(typeLabel) ^
+      deepHash(type) ^
+      deepHash(status) ^
       (parent?.hashCode ?? 0) ^
       (attrTitle?.hashCode ?? 0) ^
-      classes.hashCode ^
+      deepHash(classes) ^
       (description?.hashCode ?? 0) ^
       (menuOrder?.hashCode ?? 0) ^
       (object?.hashCode ?? 0) ^
       (objectId?.hashCode ?? 0) ^
       (target?.hashCode ?? 0) ^
       (url?.hashCode ?? 0) ^
-      xfn.hashCode ^
+      deepHash(xfn) ^
       (invalid?.hashCode ?? 0) ^
       (menus?.hashCode ?? 0) ^
       (meta?.hashCode ?? 0) ^
       (title?.hashCode ?? 0) ^
-      self.hashCode;
+      deepHash(self);
 }

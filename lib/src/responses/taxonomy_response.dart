@@ -86,15 +86,15 @@ final class Taxonomy implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      slug.hashCode ^
-      types.hashCode ^
-      restBase.hashCode ^
-      name.hashCode ^
-      hierarchical.hashCode ^
-      description.hashCode ^
-      visibility.hashCode ^
-      labels.hashCode ^
-      capabilities.hashCode ^
-      metaBox.hashCode ^
-      self.hashCode;
+      deepHash(slug) ^
+      deepHash(types) ^
+      deepHash(restBase) ^
+      deepHash(name) ^
+      deepHash(hierarchical) ^
+      deepHash(description) ^
+      deepHash(visibility) ^
+      deepHash(labels) ^
+      deepHash(capabilities) ^
+      deepHash(metaBox) ^
+      deepHash(self);
 }

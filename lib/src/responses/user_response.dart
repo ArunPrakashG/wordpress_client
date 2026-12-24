@@ -66,10 +66,10 @@ final class User implements ISelfRepresentative {
           value as Map<String, dynamic>,
         ),
       ),
-      url: castOrElse(json['url']),
+      url: castOrElse(json['url'], orElse: () => '')!,
       description: castOrElse(json['description']),
-      link: castOrElse(json['link']),
-      slug: castOrElse(json['slug']),
+      link: castOrElse(json['link'], orElse: () => '')!,
+      slug: castOrElse(json['slug'], orElse: () => '')!,
       roles: mapIterableWithChecks<String>(
         json['roles'],
         (dynamic value) => value as String,
@@ -199,25 +199,25 @@ final class User implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        username.hashCode ^
-        name.hashCode ^
-        firstName.hashCode ^
-        lastName.hashCode ^
-        nickname.hashCode ^
-        email.hashCode ^
-        registeredDate.hashCode ^
-        locale.hashCode ^
-        capabilities.hashCode ^
-        meta.hashCode ^
-        extraCapabilities.hashCode ^
-        url.hashCode ^
-        description.hashCode ^
-        link.hashCode ^
-        slug.hashCode ^
-        roles.hashCode ^
-        avatarUrls.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(username) ^
+        deepHash(name) ^
+        deepHash(firstName) ^
+        deepHash(lastName) ^
+        deepHash(nickname) ^
+        deepHash(email) ^
+        deepHash(registeredDate) ^
+        deepHash(locale) ^
+        deepHash(capabilities) ^
+        deepHash(meta) ^
+        deepHash(extraCapabilities) ^
+        deepHash(url) ^
+        deepHash(description) ^
+        deepHash(link) ^
+        deepHash(slug) ^
+        deepHash(roles) ^
+        deepHash(avatarUrls) ^
+        deepHash(self);
   }
 
   @override

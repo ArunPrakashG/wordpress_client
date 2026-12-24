@@ -132,13 +132,14 @@ final class WordpressRawResponse {
     return RequestErrorType.unknown;
   }
 
-  /// Returns true if the given [code] is in the 200 to 399 range.
+  /// Returns true if the given [code] is in the 200 to 299 range, or 304 (not
+  /// modified).
   ///
-  /// This is used to determine if the API request was successful.
-  /// Status codes in this range indicate various levels of success.
-  bool get isSuccessful => isInRange(code, 200, 399);
+  /// This is used to determine if the API request was successful. A redirect
+  /// that was not followed is not a success: the request was not carried out.
+  bool get isSuccessful => isInRange(code, 200, 299) || code == 304;
 
-  /// Returns true if the given [code] is not in the 200 to 399 range.
+  /// Returns true if the request was not successful.
   ///
   /// This is a convenience method for `!isSuccessful`.
   /// It indicates that the API request encountered an error.

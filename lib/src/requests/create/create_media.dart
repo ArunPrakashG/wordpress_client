@@ -283,7 +283,7 @@ final class CreateMediaRequest extends IRequest {
       ..addIfNotNull('status', mediaStatus)
       ..addIfNotNull('post', post)
       ..addIfNotNull('title', title)
-      ..addIfNotNull('author_id', authorId)
+      ..addIfNotNull('author', authorId)
       ..addIfNotNull('comment_status', commentStatus?.name)
       ..addIfNotNull('ping_status', pingStatus?.name)
       ..addIfNotNull('meta', meta)
@@ -292,9 +292,13 @@ final class CreateMediaRequest extends IRequest {
       ..addAllIfNotNull(extra);
 
     final headers = <String, dynamic>{}
+      // The multipart body carries the file name too. A header can only hold
+      // plain ASCII, so other names travel in the body alone.
       ..addIfNotNull(
         'Content-Disposition',
-        'attachment; filename="${multipartFile.filename}"',
+        RegExp(r'^[\x20-\x7E]*$').hasMatch(fileName) && !fileName.contains('"')
+            ? 'attachment; filename="$fileName"'
+            : null,
       )
       ..addIfNotNull('Content-Type', mimeType)
       ..addAllIfNotNull(this.headers);

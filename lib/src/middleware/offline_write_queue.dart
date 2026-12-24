@@ -204,6 +204,7 @@ final class FlushResult {
     required this.sent,
     required this.rejected,
     required this.remaining,
+    this.stoppedBy,
   });
 
   /// Writes the server accepted. They are removed from the queue.
@@ -214,8 +215,12 @@ final class FlushResult {
   final List<RejectedWrite> rejected;
 
   /// Writes still queued: flushing stopped at the first one that could not be
-  /// delivered (still offline, or a 5xx / 429 answer).
+  /// delivered (still offline, not signed in, or a 5xx / 429 answer).
   final int remaining;
+
+  /// The response that stopped the flush, or null when the queue was drained.
+  /// A 401 here means the user has to sign in again before the next flush.
+  final WordpressRawResponse? stoppedBy;
 
   /// True when nothing is left in the queue.
   bool get isDrained => remaining == 0;
@@ -354,8 +359,9 @@ final class OfflineWriteQueue extends IWordpressMiddleware {
   ///
   /// Accepted writes are removed. A write the server refuses with a client
   /// error is removed and reported in [FlushResult.rejected]. Flushing stops
-  /// at the first write that cannot be delivered (still offline, a 5xx, 408
-  /// or 429) and leaves it and the rest queued, preserving order. Calling
+  /// at the first write that cannot be delivered (still offline, not signed
+  /// in, a redirect, a 5xx, 408 or 429) and leaves it and the rest queued,
+  /// preserving order; [FlushResult.stoppedBy] says why. Calling
   /// [flush] while one is running returns the running one.
   Future<FlushResult> flush(WordpressClient client) {
     return _flushing ??= _flush(client).whenComplete(() {
@@ -367,6 +373,7 @@ final class OfflineWriteQueue extends IWordpressMiddleware {
     final writes = await store.all();
     final sent = <QueuedWrite>[];
     final rejected = <RejectedWrite>[];
+    WordpressRawResponse? stoppedBy;
 
     for (final write in writes) {
       final response = await client.raw(write.toRequest());
@@ -378,11 +385,15 @@ final class OfflineWriteQueue extends IWordpressMiddleware {
       }
 
       final code = response.code;
-      final clientError =
-          code >= 400 && code < 500 && code != 408 && code != 429;
-      final unsendable = code < 0 && !_isTransport(code);
+      final clientError = code >= 400 &&
+          code < 500 &&
+          code != 401 &&
+          code != 408 &&
+          code != 429;
+      final unsendable = code < 0 && !_canRecover(code);
 
       if (!clientError && !unsendable) {
+        stoppedBy = response;
         break;
       }
 
@@ -394,12 +405,18 @@ final class OfflineWriteQueue extends IWordpressMiddleware {
       sent: sent,
       rejected: rejected,
       remaining: (await store.all()).length,
+      stoppedBy: stoppedBy,
     );
   }
 
-  static bool _isTransport(int code) {
+  /// Failures that pass once the device is online or the user signs in.
+  static bool _canRecover(int code) {
     return code == -RequestErrorType.connectionFailed.index ||
-        code == -RequestErrorType.timeout.index;
+        code == -RequestErrorType.timeout.index ||
+        code == -RequestErrorType.requestCancelled.index ||
+        code == -RequestErrorType.authorizationModuleNotFound.index ||
+        code ==
+            -RequestErrorType.authorizationFailedWithProvidedCredentials.index;
   }
 
   QueuedWrite? _describe(WordpressRequest request) {

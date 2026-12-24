@@ -10,7 +10,10 @@ import 'interface_key.dart';
 import 'library_exports.dart';
 import 'request_executor_base.dart';
 import 'utilities/codable_map/codable_map.dart';
+import 'utilities/find_rest_api.dart';
 import 'utilities/helpers.dart';
+import 'utilities/plain_permalink_interceptor.dart';
+import 'utilities/rest_root.dart';
 
 part 'internal_requester.dart';
 part 'requests/request_interface_base.dart';
@@ -32,7 +35,7 @@ part 'requests/request_interface_base.dart';
 /// );
 ///
 /// // Get posts
-/// final posts = await client.posts.list();
+/// final posts = await client.posts.list(ListPostRequest());
 /// ```
 final class WordpressClient implements IDisposable {
   /// Creates a new [WordpressClient] instance.
@@ -48,7 +51,7 @@ final class WordpressClient implements IDisposable {
   ///   baseUrl: Uri.parse('https://example.com/wp-json/wp/v2'),
   ///   bootstrapper: (builder) => builder
   ///     .withDefaultAuthorization(
-  ///       AppPasswordAuth('username', 'app_password')
+  ///       AppPasswordAuth(userName: 'username', password: 'app_password')
   ///     )
   ///     .build(),
   /// );
@@ -203,7 +206,7 @@ final class WordpressClient implements IDisposable {
   /// final client = WordpressClient.generic(
   ///   bootstrapper: (builder) => builder
   ///     .withDefaultAuthorization(
-  ///       AppPasswordAuth('username', 'app_password')
+  ///       AppPasswordAuth(userName: 'username', password: 'app_password')
   ///     )
   ///     .build(),
   /// );
@@ -264,7 +267,7 @@ final class WordpressClient implements IDisposable {
   ///   instance: dio,
   ///   bootstrapper: (builder) => builder
   ///     .withDefaultAuthorization(
-  ///       AppPasswordAuth('username', 'app_password')
+  ///       AppPasswordAuth(userName: 'username', password: 'app_password')
   ///     )
   ///     .build(),
   /// );
@@ -360,14 +363,13 @@ final class WordpressClient implements IDisposable {
         return Uri.https(site);
       }
     }
-    final marker = segments.indexOf('wp-json');
 
     return Uri(
       scheme: baseUrl.scheme,
       userInfo: baseUrl.userInfo,
       host: baseUrl.host,
       port: baseUrl.hasPort ? baseUrl.port : null,
-      pathSegments: marker < 0 ? segments : segments.sublist(0, marker),
+      pathSegments: sitePathSegments(baseUrl) ?? segments,
     );
   }
 
@@ -398,14 +400,17 @@ final class WordpressClient implements IDisposable {
     BootstrapConfiguration Function(BootstrapBuilder builder)? bootstrapper,
   }) {
     final root = site.isAbsolute ? site : siteUrl.resolveUri(site);
-    final restBase = root.replace(
-      pathSegments: [
-        ...root.pathSegments.where((s) => s.isNotEmpty),
-        'wp-json',
-        'wp',
-        'v2',
-      ],
-    );
+    final sitePath = root.pathSegments.where((s) => s.isNotEmpty);
+    // The other site is on the same WordPress, so its REST URLs look the same.
+    final rootLength = restRootLength(baseUrl);
+    final prefix =
+        rootLength == null ? 'wp-json' : baseUrl.pathSegments[rootLength - 1];
+    final restBase = _requester._hasPlainPermalinks
+        ? root.replace(
+            pathSegments: [...sitePath, ''],
+            queryParameters: {'rest_route': '/wp/v2'},
+          )
+        : root.replace(pathSegments: [...sitePath, prefix, 'wp', 'v2']);
 
     final current = _requester._configuration;
     final builder = BootstrapBuilder.fromConfiguration(current)
@@ -884,11 +889,11 @@ final class WordpressClient implements IDisposable {
       encoder: (dynamic s) => (s as Settings).toJson(),
     );
 
-    register<ThemesInterface, Theme>(
+    register<ThemesInterface, WordpressTheme>(
       interface: ThemesInterface(),
       key: 'themes',
-      decoder: (json) => Theme.fromJson(json),
-      encoder: (dynamic t) => (t as Theme).toJson(),
+      decoder: (json) => WordpressTheme.fromJson(json),
+      encoder: (dynamic t) => (t as WordpressTheme).toJson(),
     );
 
     register<GlobalStylesInterface, GlobalStyles>(
@@ -912,11 +917,11 @@ final class WordpressClient implements IDisposable {
       encoder: (dynamic r) => (r as Revision).toJson(),
     );
 
-    register<PagesInterface, Page>(
+    register<PagesInterface, WordpressPage>(
       interface: PagesInterface(),
       key: 'pages',
-      decoder: (json) => Page.fromJson(json),
-      encoder: (dynamic page) => (page as Page).toJson(),
+      decoder: (json) => WordpressPage.fromJson(json),
+      encoder: (dynamic page) => (page as WordpressPage).toJson(),
     );
 
     register<ApplicationPasswordsInterface, ApplicationPassword>(
@@ -1346,6 +1351,49 @@ final class WordpressClient implements IDisposable {
         return false;
       },
     )!;
+  }
+
+  /// Creates a [WordpressClient] from whatever address a person types for
+  /// their site (`example.com`, `https://example.com/blog/a-post/`).
+  ///
+  /// Looks up the REST API with [findRestApi], so it also works for sites in
+  /// a sub-directory, with plain permalinks, or with a renamed `wp-json`.
+  /// Throws a [DiscoveryFailedException] when no REST API is found.
+  ///
+  /// ```dart
+  /// final client = await WordpressClient.connect('example.com');
+  /// ```
+  ///
+  /// The site decides which address its API lives at. Before sending
+  /// credentials to a site you do not know, call [findRestApi] yourself and
+  /// check the host.
+  static Future<WordpressClient> connect(
+    String site, {
+    BootstrapConfiguration Function(BootstrapBuilder builder)? bootstrapper,
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    return WordpressClient(
+      baseUrl: await findRestApi(site, timeout: timeout),
+      bootstrapper: bootstrapper,
+    );
+  }
+
+  /// Finds the REST API base URL (for [WordpressClient.new]) of the site at
+  /// [site], an address as a person would type it.
+  ///
+  /// Reads the API link WordPress puts on every page, then falls back to the
+  /// usual locations. `https` is assumed when [site] has no scheme, and an
+  /// `https` site is never given an `http` API address.
+  ///
+  /// Throws an [ArgumentError] when [site] is not a web address, and a
+  /// [DiscoveryFailedException] when no REST API is found there. Pass [dio]
+  /// to use your own HTTP client.
+  static Future<Uri> findRestApi(
+    String site, {
+    Duration timeout = const Duration(seconds: 20),
+    Dio? dio,
+  }) {
+    return findRestApiBase(site, timeout: timeout, dio: dio);
   }
 
   static Future<WordpressDiscovery> discoverAndClose(Uri baseUri) async {

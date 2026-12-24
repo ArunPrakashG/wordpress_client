@@ -89,4 +89,8 @@ final class BasicAuth extends IAuthorization {
   /// The authentication scheme used. Returns 'Basic' for BasicAuth.
   @override
   String get scheme => 'Basic';
+
+  /// There is nothing to renew: a rejected credential stays rejected.
+  @override
+  Future<bool> renewAuthorization() async => false;
 }

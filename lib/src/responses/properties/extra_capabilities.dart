@@ -59,7 +59,7 @@ final class ExtraCapabilities {
   }
 
   @override
-  int get hashCode => administrator.hashCode;
+  int get hashCode => deepHash(administrator);
 
   @override
   String toString() => 'ExtraCapabilities(administrator: $administrator)';

@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
 
-import '../../library_exports.dart';
+import '../../utilities/helpers.dart';
 
 /// Represents the size details of a media item in the WordPress REST API.
 ///
@@ -78,11 +78,11 @@ final class SizeValue {
 
   @override
   int get hashCode {
-    return file.hashCode ^
-        width.hashCode ^
-        height.hashCode ^
-        mimeType.hashCode ^
-        sourceUrl.hashCode;
+    return deepHash(file) ^
+        deepHash(width) ^
+        deepHash(height) ^
+        deepHash(mimeType) ^
+        deepHash(sourceUrl);
   }
 
   @override

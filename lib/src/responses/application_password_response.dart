@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../library_exports.dart';
+import '../utilities/helpers.dart';
 
 /// Represents an application password in the WordPress system.
 ///
@@ -100,13 +101,13 @@ final class ApplicationPassword implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return uuid.hashCode ^
-        appId.hashCode ^
-        name.hashCode ^
-        created.hashCode ^
-        lastUsed.hashCode ^
-        lastIp.hashCode ^
-        password.hashCode;
+    return deepHash(uuid) ^
+        deepHash(appId) ^
+        deepHash(name) ^
+        deepHash(created) ^
+        deepHash(lastUsed) ^
+        deepHash(lastIp) ^
+        deepHash(password);
   }
 
   @override

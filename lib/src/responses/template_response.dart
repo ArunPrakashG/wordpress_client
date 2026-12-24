@@ -160,20 +160,20 @@ final class Template implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      slug.hashCode ^
-      theme.hashCode ^
-      type.hashCode ^
+      deepHash(id) ^
+      deepHash(slug) ^
+      deepHash(theme) ^
+      deepHash(type) ^
       (source?.hashCode ?? 0) ^
       (origin?.hashCode ?? 0) ^
       (content?.hashCode ?? 0) ^
       (title?.hashCode ?? 0) ^
       (description?.hashCode ?? 0) ^
-      status.hashCode ^
-      wpId.hashCode ^
-      hasThemeFile.hashCode ^
+      deepHash(status) ^
+      deepHash(wpId) ^
+      deepHash(hasThemeFile) ^
       (author?.hashCode ?? 0) ^
       (modified?.hashCode ?? 0) ^
       (isCustom?.hashCode ?? 0) ^
-      self.hashCode;
+      deepHash(self);
 }

@@ -138,21 +138,21 @@ final class PostType implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return slug.hashCode ^
-        restBase.hashCode ^
-        name.hashCode ^
-        description.hashCode ^
-        hierarchical.hashCode ^
-        taxonomies.hashCode ^
-        supports.hashCode ^
-        labels.hashCode ^
-        capabilities.hashCode ^
-        hasArchive.hashCode ^
-        restNamespace.hashCode ^
-        visibility.hashCode ^
-        icon.hashCode ^
-        viewable.hashCode ^
-        self.hashCode;
+    return deepHash(slug) ^
+        deepHash(restBase) ^
+        deepHash(name) ^
+        deepHash(description) ^
+        deepHash(hierarchical) ^
+        deepHash(taxonomies) ^
+        deepHash(supports) ^
+        deepHash(labels) ^
+        deepHash(capabilities) ^
+        deepHash(hasArchive) ^
+        deepHash(restNamespace) ^
+        deepHash(visibility) ^
+        deepHash(icon) ^
+        deepHash(viewable) ^
+        deepHash(self);
   }
 
   @override

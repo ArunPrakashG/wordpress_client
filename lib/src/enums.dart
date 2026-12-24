@@ -122,8 +122,14 @@ enum CommentStatus {
   /// Comment is approved
   approved,
 
-  /// Comment is pending approval
-  pending,
+  /// Comment is pending approval. WordPress calls this `hold`.
+  pending;
+
+  /// The value to send in a `status` filter or body.
+  String get wireName => switch (this) {
+        approve || approved => 'approve',
+        pending => 'hold',
+      };
 }
 
 /// Represents different HTTP methods supported by the client.
@@ -390,12 +396,18 @@ ContentStatus getContentStatusFromValue(
 /// Converts a string value to a [CommentStatus] enum.
 ///
 /// If the value is null or doesn't match any enum value, returns [defaultValue].
+/// WordPress reports comments that wait for approval as `hold`, which maps to
+/// [CommentStatus.pending].
 CommentStatus getCommentStatusFromValue(
   String? value, {
   CommentStatus defaultValue = CommentStatus.pending,
 }) {
   if (value == null) {
     return defaultValue;
+  }
+
+  if (value.toLowerCase() == 'hold') {
+    return CommentStatus.pending;
   }
 
   return CommentStatus.values.firstWhere(

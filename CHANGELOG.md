@@ -1,3 +1,45 @@
+## 10.3.0
+
+Added
+
+- **`WordpressClient.connect('example.com')`** builds a client from whatever address a person types. It reads the API link WordPress puts on every page, then tries the usual locations, and never steps down from https. `WordpressClient.findRestApi(address)` returns the base URL only. (#130)
+- **Plain permalinks**: `https://example.com/?rest_route=/wp/v2` works as a base URL, and so does a REST prefix renamed with `rest_url_prefix` (`https://example.com/api/wp/v2`). (#130)
+- **`package:wordpress_client/flutter.dart`**: everything except the names Flutter uses too, so no more `hide`. (#131)
+- `Content.raw`, the stored content with block markup, for requests with `RequestContext.edit`. `rawStatus` and `isTrashed` on every model give the status as the server sent it. (#127)
+- `FlushResult.stoppedBy`: the response that stopped an `OfflineWriteQueue` flush. (#125)
+- `MemoryCacheStore(maxEntries: 500)`: the least recently used entry makes room when it is full. (#129)
+- `IAuthorization.renewAuthorization()`, called when the server answers 401. The default validates, then authorizes, as before.
+- The property types (`Content`, `MediaDetails`, `SizeValue`, `ImageMeta`, `AuthorMeta`, `AvatarUrls`, `Links`, ...) are exported. (#131)
+
+Deprecated (removed in 11.0)
+
+- `Page` is now `WordpressPage` and `Theme` is now `WordpressTheme`. `WordpressCategory` is another name for `Category`. (#131)
+
+Changed
+
+These are fixes, but code that worked around the old behaviour may notice them.
+
+- **A redirect that was not followed is a failure.** `isSuccessful` covers 200 to 299 and 304. Before, a write sent to the `http://` or wrong `www` address looked successful although it never reached WordPress. The message names the address the server pointed to. (#123)
+- **GMT dates are UTC.** `dateGmt` and `modifiedGmt` were read as local time. Remove any manual correction; `.toLocal()` now gives the right time. (#127)
+- **`parsedText` reads like the page**: entities become characters (`It’s`, not `It s`), scripts and styles are dropped, white space is collapsed, and a null `rendered` gives an empty string. (#127)
+- `withFields` always asks for `id` as well. (#127)
+
+Fixed
+
+- Requests started together share one JWT sign-in instead of failing, and an expired token is renewed every time, not only once. (#122)
+- Every 401 with an application password or bearer token is reported as a 401; the second and later ones were internal errors. (#122)
+- JWT sign-in on sites in a sub-directory, and wrong JWT credentials are reported as such. (#122)
+- Comments waiting for approval: `CommentStatus.pending` is sent as `hold` and `approved` as `approve`, the values WordPress expects. (#124)
+- `OfflineWriteQueue.flush` keeps the queued writes when the user is signed out, instead of dropping them. (#125)
+- Media uploads with non-Latin file names, `authorId` on uploads, and the MIME types of WebP, AVIF, HEIC, HEIF, SVG and TIFF. (#126)
+- Uploads are sent again after a token renewal; the body could only be read once.
+- Equal models have equal `hashCode`s. (#127)
+- Users, pages, tags, comments, search results and others decode when `withFields` leaves fields out. (#127)
+- Debug mode no longer logs request headers, or the bodies of sign-in requests. (#128)
+- `discover()` works for sites in a sub-directory.
+- Sign-in requests use the client's HTTP adapter, so certificate pinning and proxies apply to them.
+- Helper plugin: the post ID parameter is read by its right name. (#129)
+
 ## 10.2.0
 
 Added

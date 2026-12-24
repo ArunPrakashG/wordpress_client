@@ -1,7 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
-import '../../library_exports.dart';
+import '../../utilities/helpers.dart';
 import 'image_meta.dart';
 import 'media_size_value.dart';
 
@@ -115,11 +115,11 @@ final class MediaDetails {
 
   @override
   int get hashCode {
-    return width.hashCode ^
-        height.hashCode ^
-        file.hashCode ^
-        sizes.hashCode ^
-        imageMeta.hashCode;
+    return deepHash(width) ^
+        deepHash(height) ^
+        deepHash(file) ^
+        deepHash(sizes) ^
+        deepHash(imageMeta);
   }
 
   @override

@@ -116,12 +116,12 @@ final class LinkContainer {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        name.hashCode ^
-        taxonomy.hashCode ^
-        embeddable.hashCode ^
-        count.hashCode ^
-        type.hashCode ^
-        href.hashCode;
+    return deepHash(id) ^
+        deepHash(name) ^
+        deepHash(taxonomy) ^
+        deepHash(embeddable) ^
+        deepHash(count) ^
+        deepHash(type) ^
+        deepHash(href);
   }
 }

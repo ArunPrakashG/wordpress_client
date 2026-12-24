@@ -120,16 +120,16 @@ class Category implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        count.hashCode ^
-        description.hashCode ^
-        link.hashCode ^
-        name.hashCode ^
-        slug.hashCode ^
-        taxonomy.hashCode ^
-        parent.hashCode ^
-        meta.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(count) ^
+        deepHash(description) ^
+        deepHash(link) ^
+        deepHash(name) ^
+        deepHash(slug) ^
+        deepHash(taxonomy) ^
+        deepHash(parent) ^
+        deepHash(meta) ^
+        deepHash(self);
   }
 
   @override
@@ -137,3 +137,7 @@ class Category implements ISelfRepresentative {
     return 'Category(id: $id, count: $count, description: $description, link: $link, name: $name, slug: $slug, taxonomy: $taxonomy, parent: $parent, meta: $meta, self: $self)';
   }
 }
+
+/// Another name for [Category], for apps that also import
+/// `package:flutter/foundation.dart`, which has a `Category` of its own.
+typedef WordpressCategory = Category;

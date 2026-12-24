@@ -1,6 +1,6 @@
 name: wordpress_client
-description: A library to interact with the Wordpress REST API. Supports most of the common endpoints and all of the CRUD operations on the endpoints.
-version: 10.2.0
+description: Typed WordPress client for Flutter and Dart. REST API, WPGraphQL, sign-in, offline writes, caching and custom post types, on every platform and the web.
+version: 10.3.0
 topics:
   - wordpress
   - rest-api

@@ -31,9 +31,9 @@ final class Revision implements ISelfRepresentative {
       parent: castOrElse(json['parent']),
       author: castOrElse(json['author'], orElse: () => 0)!,
       date: parseDateIfNotNull(castOrElse(json['date'])),
-      dateGmt: parseDateIfNotNull(castOrElse(json['date_gmt'])),
+      dateGmt: parseGmtDateIfNotNull(castOrElse(json['date_gmt'])),
       modified: parseDateIfNotNull(castOrElse(json['modified'])),
-      modifiedGmt: parseDateIfNotNull(castOrElse(json['modified_gmt'])),
+      modifiedGmt: parseGmtDateIfNotNull(castOrElse(json['modified_gmt'])),
       slug: castOrElse(json['slug'], orElse: () => '')!,
       type: castOrElse(json['type'], orElse: () => '')!,
       guid: castOrElse(
@@ -111,18 +111,18 @@ final class Revision implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      parent.hashCode ^
-      author.hashCode ^
-      date.hashCode ^
-      dateGmt.hashCode ^
-      modified.hashCode ^
-      modifiedGmt.hashCode ^
-      slug.hashCode ^
-      type.hashCode ^
-      guid.hashCode ^
-      title.hashCode ^
-      content.hashCode ^
-      excerpt.hashCode ^
-      self.hashCode;
+      deepHash(id) ^
+      deepHash(parent) ^
+      deepHash(author) ^
+      deepHash(date) ^
+      deepHash(dateGmt) ^
+      deepHash(modified) ^
+      deepHash(modifiedGmt) ^
+      deepHash(slug) ^
+      deepHash(type) ^
+      deepHash(guid) ^
+      deepHash(title) ^
+      deepHash(content) ^
+      deepHash(excerpt) ^
+      deepHash(self);
 }

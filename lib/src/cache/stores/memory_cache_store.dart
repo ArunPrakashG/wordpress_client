@@ -1,15 +1,29 @@
 import '../cache_entry.dart';
 import '../selective_cache.dart';
 
+/// A cache kept in memory.
+///
+/// Holds at most [maxEntries] values. When it is full, the value that has gone
+/// unused the longest makes room.
 class MemoryCacheStore<T> implements ISelectiveCache<T> {
-  MemoryCacheStore();
+  MemoryCacheStore({this.maxEntries = 500})
+      : assert(maxEntries > 0, 'maxEntries must be positive');
+
+  /// The most values kept at once.
+  final int maxEntries;
 
   final Map<String, CacheEntry<T>> _cache = {};
 
   @override
   void set(String key, T value, {Duration? expiry}) {
     final expiryTime = expiry != null ? DateTime.now().add(expiry) : null;
+    // Maps keep insertion order: the first key is the least recently used.
+    _cache.remove(key);
     _cache[key] = CacheEntry(value, expiryTime);
+
+    if (_cache.length > maxEntries) {
+      _cache.remove(_cache.keys.first);
+    }
   }
 
   @override
@@ -21,6 +35,9 @@ class MemoryCacheStore<T> implements ISelectiveCache<T> {
 
       return null;
     }
+
+    _cache.remove(key);
+    _cache[key] = entry;
 
     return entry.value;
   }

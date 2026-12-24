@@ -7,4 +7,7 @@ class DiscoveryFailedException implements WordpressException {
 
   @override
   String? get message => 'Wordpress discovery failed.';
+
+  @override
+  String toString() => 'DiscoveryFailedException: $message';
 }

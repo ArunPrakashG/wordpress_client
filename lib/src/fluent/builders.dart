@@ -210,7 +210,9 @@ abstract base class BaseQueryBuilder<TSelf extends BaseQueryBuilder<TSelf, R>,
       );
 
   @override
-  TSelf withFields(List<String> fields) => query('_fields', fields.join(','));
+  TSelf withFields(List<String> fields) =>
+      // The typed models cannot do without an id.
+      query('_fields', {'id', ...fields}.join(','));
 
   Future<WordpressRequest> _buildWordpressRequest() async {
     // Build from seed, then overlay fluent overrides using copyWith

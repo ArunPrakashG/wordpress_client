@@ -31,13 +31,13 @@ class Block implements ISelfRepresentative {
     return Block(
       id: castOrElse(json['id'], orElse: () => 0)!,
       date: parseDateIfNotNull(castOrElse(json['date'])),
-      dateGmt: parseDateIfNotNull(castOrElse(json['date_gmt'])),
+      dateGmt: parseGmtDateIfNotNull(castOrElse(json['date_gmt'])),
       guid: castOrElse(
         json['guid'],
         transformer: (v) => Content.fromJson(v as Map<String, dynamic>),
       ),
       modified: parseDateIfNotNull(castOrElse(json['modified'])),
-      modifiedGmt: parseDateIfNotNull(castOrElse(json['modified_gmt'])),
+      modifiedGmt: parseGmtDateIfNotNull(castOrElse(json['modified_gmt'])),
       slug: castOrElse(json['slug'], orElse: () => '')!,
       status: getContentStatusFromValue(castOrElse(json['status'])),
       type: castOrElse(json['type']),
