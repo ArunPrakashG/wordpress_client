@@ -1,0 +1,16 @@
+name: wordpress_client_material_example
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.5.0
+  wordpress_client_material:
+    path: ..
+
+flutter:
+  uses-material-design: true

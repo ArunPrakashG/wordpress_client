@@ -1,0 +1,5 @@
+dependency_overrides:
+  wordpress_client:
+    path: ../../..
+  wordpress_client_flutter:
+    path: ../../wordpress_client_flutter
