@@ -146,4 +146,14 @@ void main() {
     expect(response.isSuccessful, isFalse);
     expect(response.message, contains('www.example.com'));
   });
+
+  test('a client made without a base URL works once it has one', () async {
+    adapter.reply('GET', '/posts', const MockResponse(body: <dynamic>[]));
+
+    final client = WordpressClient.generic(
+      instance: Dio()..httpClientAdapter = adapter,
+    )..reconfigure(baseUri: Uri.parse('https://example.com/wp-json/wp/v2'));
+
+    expect((await client.posts.list(ListPostRequest())).code, 200);
+  });
 }

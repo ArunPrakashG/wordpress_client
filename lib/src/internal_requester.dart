@@ -11,7 +11,7 @@ final class InternalRequester extends IRequestExecutor {
     this.codableMap, [
     this._configuration = const BootstrapConfiguration(),
   ]) {
-    if (isPlainPermalinkUrl(_baseUrl!)) {
+    if (_baseUrl != null && isPlainPermalinkUrl(_baseUrl!)) {
       _baseUrl = fromPlainPermalink(_baseUrl!);
       _usePlainPermalinks(true);
     }

@@ -1,6 +1,6 @@
 name: wordpress_client
 description: Typed WordPress client for Flutter and Dart. REST API, WPGraphQL, sign-in, offline writes, caching and custom post types, on every platform and the web.
-version: 10.3.0
+version: 10.3.1
 topics:
   - wordpress
   - rest-api
