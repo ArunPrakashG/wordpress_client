@@ -1,6 +1,10 @@
 // The `File` type used by `CreateMediaRequest.fromFile`.
 //
-// On platforms with `dart:io` this is `dart:io`'s `File`. Elsewhere (web,
-// wasm) it is a stand-in that cannot be created, so the library itself never
-// imports `dart:io` and stays wasm compatible.
-export 'file_stub.dart' if (dart.library.io) 'file_io.dart';
+// This is `dart:io`'s `File`. On the web (JavaScript and wasm) it is a
+// stand-in that cannot be created, so nothing there imports `dart:io`.
+//
+// The real one has to be the default: the analyzer does not evaluate these
+// conditions, and would otherwise reject every `File` an app passes in.
+export 'file_io.dart'
+    if (dart.library.js_interop) 'file_stub.dart'
+    if (dart.library.html) 'file_stub.dart';
