@@ -5,6 +5,8 @@ The parts of a WordPress app that draw nothing, on top of
 widgets, or start with `wordpress_client_material` and replace it later: the
 state lives here, so the design can change at any time, even while the app runs.
 
+Guide: https://docs.arunprakashg.com/wordpress_client/own-design/
+
 | Class | What it holds |
 | --- | --- |
 | `PagedList` | A list that loads on while the user scrolls, refreshes and retries |
