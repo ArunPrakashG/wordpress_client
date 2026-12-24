@@ -11,3 +11,6 @@ coverage/
 # Not part of the package
 docker-compose.wordpress.yml
 .github/
+
+# A package of its own
+packages/

@@ -1,3 +1,13 @@
+## 10.4.1
+
+Fixed
+
+- `CreateMediaRequest.fromFile` accepts a `File` from `dart:io` in the editor and in `dart analyze` again. Since 10.2.0 both reported "The argument type 'File' can't be assigned to the parameter type 'File'", although the app compiled. (#136)
+
+Documentation
+
+- The guides are now at [docs.arunprakashg.com/wordpress_client](https://docs.arunprakashg.com/wordpress_client/).
+
 ## 10.4.0
 
 Faster where an app waits. The numbers are from a desktop computer, before and after; `benchmark/benchmark.dart` repeats them.

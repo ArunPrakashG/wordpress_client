@@ -22,7 +22,7 @@
 
 ## Features
 
-- **Typed REST client** for 30+ endpoints (posts, pages, media, users, comments, taxonomies, blocks, templates, navigation, widgets, settings, themes, ...) with full CRUD. See [Supported REST Methods](https://github.com/ArunPrakashG/wordpress_client/wiki/Supported-REST-Methods).
+- **Typed REST client** for 30+ endpoints (posts, pages, media, users, comments, taxonomies, blocks, templates, navigation, widgets, settings, themes, ...) with full CRUD. See [Supported REST Methods](https://docs.arunprakashg.com/wordpress_client/endpoints/).
 - **Typed results**: `WordpressResponse<T>` is a success or a failure; failures classify into a sealed `WordpressFailure`.
 - **Runs everywhere**: Dart VM, Flutter on every platform, and the web, including WebAssembly.
 - **Works with the address people type**: `WordpressClient.connect('example.com')` finds the REST API, also in a sub-directory, with plain permalinks or with a renamed `wp-json`.
@@ -45,7 +45,7 @@
 
 ```yaml
 dependencies:
-  wordpress_client: ^10.4.0
+  wordpress_client: ^10.4.1
 ```
 
 Requires Dart `>=3.0.0`. Works on the Dart VM, Flutter and the web (`dart compile js` and `dart compile wasm`). On the web, upload media with `CreateMediaRequest.fromBytes`.
@@ -105,7 +105,7 @@ final client = WordpressClient.forSite(
 );
 ```
 
-More: [Bootstrap and Configuration](https://github.com/ArunPrakashG/wordpress_client/wiki/Bootstrap-and-Configuration), [Request De-duplication and Concurrency](https://github.com/ArunPrakashG/wordpress_client/wiki/Request-Deduplication-and-Concurrency), [Authorization](https://github.com/ArunPrakashG/wordpress_client/wiki/Authorization).
+More: [Bootstrap and Configuration](https://docs.arunprakashg.com/wordpress_client/configuration/), [Request De-duplication and Concurrency](https://docs.arunprakashg.com/wordpress_client/request-limits/), [Authorization](https://docs.arunprakashg.com/wordpress_client/authorization/).
 
 ## Sign in with the browser
 
@@ -128,7 +128,7 @@ if (result is AppPasswordGranted) {
 }
 ```
 
-More: [Browser Sign-In](https://github.com/ArunPrakashG/wordpress_client/wiki/Browser-Sign-In), [Authorization](https://github.com/ArunPrakashG/wordpress_client/wiki/Authorization).
+More: [Browser Sign-In](https://docs.arunprakashg.com/wordpress_client/browser-sign-in/), [Authorization](https://docs.arunprakashg.com/wordpress_client/authorization/).
 
 ## WordPress.com and Jetpack
 
@@ -143,7 +143,7 @@ final client = WordpressClient.forWordpressCom(
 final posts = await client.posts.list(ListPostRequest(perPage: 5));
 ```
 
-`WordpressComOAuth.authorizeUrl(...)` builds the approval link and `exchangeCode(...)` swaps a code for a token on your server. More: [WordPress.com and Jetpack](https://github.com/ArunPrakashG/wordpress_client/wiki/WordPress-com-and-Jetpack).
+`WordpressComOAuth.authorizeUrl(...)` builds the approval link and `exchangeCode(...)` swaps a code for a token on your server. More: [WordPress.com and Jetpack](https://docs.arunprakashg.com/wordpress_client/wordpress-com/).
 
 ## Multisite
 
@@ -157,7 +157,7 @@ final shop = network.forNetworkSite(
 );
 ```
 
-Credentials and middlewares are not copied, so pass them for each site. More: [Multisite](https://github.com/ArunPrakashG/wordpress_client/wiki/Multisite).
+Credentials and middlewares are not copied, so pass them for each site. More: [Multisite](https://docs.arunprakashg.com/wordpress_client/multisite/).
 
 ## Read, create, update, delete
 
@@ -188,7 +188,7 @@ if (r case WordpressFailureResponse(:final error?) when error.code == UpdateOper
 }
 ```
 
-More: [Concurrent Edits](https://github.com/ArunPrakashG/wordpress_client/wiki/Concurrent-Edits).
+More: [Concurrent Edits](https://docs.arunprakashg.com/wordpress_client/concurrent-edits/).
 
 ## Meta and ACF
 
@@ -200,7 +200,7 @@ final launch = post.acfValue<DateTime>('launch_date');  // date pickers too
 await client.posts.update(UpdatePostRequest(id: post.id, meta: {'rating': 5}, acf: {'price': 9.5}));
 ```
 
-More: [Meta and ACF](https://github.com/ArunPrakashG/wordpress_client/wiki/Meta-and-ACF).
+More: [Meta and ACF](https://docs.arunprakashg.com/wordpress_client/meta-and-acf/).
 
 ## Handle results
 
@@ -223,7 +223,7 @@ if (r case WordpressFailureResponse(:final failure)) {
 }
 ```
 
-More: [Error Handling and Responses](https://github.com/ArunPrakashG/wordpress_client/wiki/Error-Handling-and-Responses).
+More: [Error Handling and Responses](https://docs.arunprakashg.com/wordpress_client/errors/).
 
 ## Query fluently
 
@@ -244,7 +244,7 @@ print(post.embedded.author?.name);          // also post.embedded.featuredMedia
 final lean = await client.posts.query.withFields(['id', 'title', 'link']).execute();
 ```
 
-More: [Fluent Queries](https://github.com/ArunPrakashG/wordpress_client/wiki/Fluent-Queries), [Embed and Fields](https://github.com/ArunPrakashG/wordpress_client/wiki/Embed-and-Fields), [Interfaces and Extensions](https://github.com/ArunPrakashG/wordpress_client/wiki/Interfaces-and-Extensions).
+More: [Fluent Queries](https://docs.arunprakashg.com/wordpress_client/queries/), [Embed and Fields](https://docs.arunprakashg.com/wordpress_client/embed-and-fields/), [Interfaces and Extensions](https://docs.arunprakashg.com/wordpress_client/interfaces/).
 
 ## Paginate
 
@@ -269,7 +269,7 @@ final merged = await client.parallel
     .merge();
 ```
 
-More: [Pagination and Finders](https://github.com/ArunPrakashG/wordpress_client/wiki/Pagination-and-Finders), [Parallel Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Parallel-Requests).
+More: [Pagination and Finders](https://docs.arunprakashg.com/wordpress_client/pagination/), [Parallel Requests](https://docs.arunprakashg.com/wordpress_client/parallel/).
 
 ## Retries
 
@@ -286,7 +286,7 @@ client.raw(WordpressRequest(
 ));
 ```
 
-More: [Retries](https://github.com/ArunPrakashG/wordpress_client/wiki/Retries).
+More: [Retries](https://docs.arunprakashg.com/wordpress_client/retries/).
 
 ## Cache
 
@@ -312,7 +312,8 @@ final cache = JsonCacheStore(
   write: (json) => prefs.setString('wp_cache', json),
 );
 ```
- More: [Caching](https://github.com/ArunPrakashG/wordpress_client/wiki/Caching).
+
+More: [Caching](https://docs.arunprakashg.com/wordpress_client/caching/).
 
 ## GraphQL (WPGraphQL)
 
@@ -334,7 +335,7 @@ if (result case WordpressSuccessResponse(:final data)) {
 }
 ```
 
-Also `mutate`, `useGet`, `paginate` / `queryAll`, `batch`, persisted queries and registered queries. More: [GraphQL](https://github.com/ArunPrakashG/wordpress_client/wiki/GraphQL).
+Also `mutate`, `useGet`, `paginate` / `queryAll`, `batch`, persisted queries and registered queries. More: [GraphQL](https://docs.arunprakashg.com/wordpress_client/graphql/).
 
 ## Custom post types and plugin routes
 
@@ -362,7 +363,7 @@ Write the models from the site's own schema instead of by hand:
 dart run wordpress_client:generate --site https://example.com --route wp/v2/events --out lib/models/event.dart
 ```
 
-More: [Custom Post Types](https://github.com/ArunPrakashG/wordpress_client/wiki/Custom-Post-Types), [Model Generator](https://github.com/ArunPrakashG/wordpress_client/wiki/Model-Generator).
+More: [Custom Post Types](https://docs.arunprakashg.com/wordpress_client/custom-post-types/), [Model Generator](https://docs.arunprakashg.com/wordpress_client/model-generator/).
 
 ## Batch writes
 
@@ -376,7 +377,7 @@ final result = (await client.batch.run([
 print('${result.succeeded.length} ok, ${result.failures.length} failed');
 ```
 
-Sent to `/wp-json/batch/v1` (WordPress 5.6+), 25 per call; longer lists are split for you. More: [Batch Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Batch-Requests).
+Sent to `/wp-json/batch/v1` (WordPress 5.6+), 25 per call; longer lists are split for you. More: [Batch Requests](https://docs.arunprakashg.com/wordpress_client/batch/).
 
 ## Offline writes
 
@@ -398,7 +399,7 @@ If the user has been signed out, `flush` stops, keeps every write and returns th
 
 Only JSON writes that failed to connect are queued (timeouts only with `queueOnTimeout: true`, because the server may have processed them).
 
-More: [Offline Write Queue](https://github.com/ArunPrakashG/wordpress_client/wiki/Offline-Write-Queue), [Middlewares](https://github.com/ArunPrakashG/wordpress_client/wiki/Middlewares).
+More: [Offline Write Queue](https://docs.arunprakashg.com/wordpress_client/offline-writes/), [Middlewares](https://docs.arunprakashg.com/wordpress_client/middlewares/).
 
 ## Abilities API (WordPress 6.9+)
 
@@ -407,7 +408,7 @@ final abilities = (await client.abilities.list(category: 'site')).dataOrThrow();
 final out = await client.abilities.run('my-plugin/get-user-info', input: {'user_id': 1});
 ```
 
-Requires an authenticated user. More: [Abilities](https://github.com/ArunPrakashG/wordpress_client/wiki/Abilities).
+Requires an authenticated user. More: [Abilities](https://docs.arunprakashg.com/wordpress_client/abilities/).
 
 ## Middlewares
 
@@ -426,9 +427,9 @@ client.registerMiddleware(
 );
 ```
 
-`LoggingMiddleware(sink: print)` logs one line per request with credentials redacted ([Logging](https://github.com/ArunPrakashG/wordpress_client/wiki/Logging)), and `CacheMiddleware` / `OfflineWriteQueue` are middlewares too.
+`LoggingMiddleware(sink: print)` logs one line per request with credentials redacted ([Logging](https://docs.arunprakashg.com/wordpress_client/logging/)), and `CacheMiddleware` / `OfflineWriteQueue` are middlewares too.
 
-More: [Middlewares](https://github.com/ArunPrakashG/wordpress_client/wiki/Middlewares).
+More: [Middlewares](https://docs.arunprakashg.com/wordpress_client/middlewares/).
 
 ## Custom endpoints and raw requests
 
@@ -442,7 +443,7 @@ final raw = await client.raw(WordpressRequest(
 print(raw.code); print(raw.data);
 ```
 
-Typed custom endpoints: [Using Custom Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Using-Custom-Requests). Polling streams: [Streaming and Polling](https://github.com/ArunPrakashG/wordpress_client/wiki/Streaming-and-Polling).
+Typed custom endpoints: [Using Custom Requests](https://docs.arunprakashg.com/wordpress_client/custom-requests/). Polling streams: [Streaming and Polling](https://docs.arunprakashg.com/wordpress_client/polling/).
 
 ## Test your code
 
@@ -463,7 +464,7 @@ final client = WordpressClient.fromDioInstance(
 expect(adapter.callCount(method: 'GET', path: '/posts'), 1);
 ```
 
-More: [Testing](https://github.com/ArunPrakashG/wordpress_client/wiki/Testing).
+More: [Testing](https://docs.arunprakashg.com/wordpress_client/testing/).
 
 ## Security notes
 
@@ -474,16 +475,16 @@ More: [Testing](https://github.com/ArunPrakashG/wordpress_client/wiki/Testing).
 
 ## Documentation
 
-Everything is in the [Wiki](https://github.com/ArunPrakashG/wordpress_client/wiki):
+Everything is at [docs.arunprakashg.com/wordpress_client](https://docs.arunprakashg.com/wordpress_client/):
 
 | Start | Requests | Behaviour | Extend |
 | --- | --- | --- | --- |
-| [Usage](https://github.com/ArunPrakashG/wordpress_client/wiki/Usage) | [Sending Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Sending-Requests) | [Retries](https://github.com/ArunPrakashG/wordpress_client/wiki/Retries) | [Middlewares](https://github.com/ArunPrakashG/wordpress_client/wiki/Middlewares) |
-| [Bootstrap and Configuration](https://github.com/ArunPrakashG/wordpress_client/wiki/Bootstrap-and-Configuration) | [Fluent Queries](https://github.com/ArunPrakashG/wordpress_client/wiki/Fluent-Queries) | [Caching](https://github.com/ArunPrakashG/wordpress_client/wiki/Caching) | [Using Custom Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Using-Custom-Requests) |
-| [Authorization](https://github.com/ArunPrakashG/wordpress_client/wiki/Authorization) | [Pagination and Finders](https://github.com/ArunPrakashG/wordpress_client/wiki/Pagination-and-Finders) | [Error Handling and Responses](https://github.com/ArunPrakashG/wordpress_client/wiki/Error-Handling-and-Responses) | [Raw Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Raw-Requests) |
-| [Supported REST Methods](https://github.com/ArunPrakashG/wordpress_client/wiki/Supported-REST-Methods) | [Parallel Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Parallel-Requests) | [Events and Statistics](https://github.com/ArunPrakashG/wordpress_client/wiki/Events-and-Statistics) | [Integration with Storage Packages](https://github.com/ArunPrakashG/wordpress_client/wiki/Integration-with-Storage-Packages) |
-| [API Changelog](https://github.com/ArunPrakashG/wordpress_client/wiki/API-Changelog) | [GraphQL](https://github.com/ArunPrakashG/wordpress_client/wiki/GraphQL), [Abilities](https://github.com/ArunPrakashG/wordpress_client/wiki/Abilities) | [Streaming and Polling](https://github.com/ArunPrakashG/wordpress_client/wiki/Streaming-and-Polling) | [Testing](https://github.com/ArunPrakashG/wordpress_client/wiki/Testing) |
-| [WordPress.com and Jetpack](https://github.com/ArunPrakashG/wordpress_client/wiki/WordPress-com-and-Jetpack), [Multisite](https://github.com/ArunPrakashG/wordpress_client/wiki/Multisite) | [Meta and ACF](https://github.com/ArunPrakashG/wordpress_client/wiki/Meta-and-ACF) | [Concurrent Edits](https://github.com/ArunPrakashG/wordpress_client/wiki/Concurrent-Edits) | [Model Generator](https://github.com/ArunPrakashG/wordpress_client/wiki/Model-Generator) |
+| [Usage](https://docs.arunprakashg.com/wordpress_client/getting-started/) | [Sending Requests](https://docs.arunprakashg.com/wordpress_client/requests/) | [Retries](https://docs.arunprakashg.com/wordpress_client/retries/) | [Middlewares](https://docs.arunprakashg.com/wordpress_client/middlewares/) |
+| [Bootstrap and Configuration](https://docs.arunprakashg.com/wordpress_client/configuration/) | [Fluent Queries](https://docs.arunprakashg.com/wordpress_client/queries/) | [Caching](https://docs.arunprakashg.com/wordpress_client/caching/) | [Using Custom Requests](https://docs.arunprakashg.com/wordpress_client/custom-requests/) |
+| [Authorization](https://docs.arunprakashg.com/wordpress_client/authorization/) | [Pagination and Finders](https://docs.arunprakashg.com/wordpress_client/pagination/) | [Error Handling and Responses](https://docs.arunprakashg.com/wordpress_client/errors/) | [Raw Requests](https://docs.arunprakashg.com/wordpress_client/raw-requests/) |
+| [Supported REST Methods](https://docs.arunprakashg.com/wordpress_client/endpoints/) | [Parallel Requests](https://docs.arunprakashg.com/wordpress_client/parallel/) | [Events and Statistics](https://docs.arunprakashg.com/wordpress_client/events/) | [Integration with Storage Packages](https://docs.arunprakashg.com/wordpress_client/storage/) |
+| [API Changelog](https://docs.arunprakashg.com/wordpress_client/upgrading/) | [GraphQL](https://docs.arunprakashg.com/wordpress_client/graphql/), [Abilities](https://docs.arunprakashg.com/wordpress_client/abilities/) | [Streaming and Polling](https://docs.arunprakashg.com/wordpress_client/polling/) | [Testing](https://docs.arunprakashg.com/wordpress_client/testing/) |
+| [WordPress.com and Jetpack](https://docs.arunprakashg.com/wordpress_client/wordpress-com/), [Multisite](https://docs.arunprakashg.com/wordpress_client/multisite/) | [Meta and ACF](https://docs.arunprakashg.com/wordpress_client/meta-and-acf/) | [Concurrent Edits](https://docs.arunprakashg.com/wordpress_client/concurrent-edits/) | [Model Generator](https://docs.arunprakashg.com/wordpress_client/model-generator/) |
 
 ## Contributing
 
