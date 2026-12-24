@@ -24,6 +24,7 @@
 
 - **Typed REST client** for 30+ endpoints (posts, pages, media, users, comments, taxonomies, blocks, templates, navigation, widgets, settings, themes, ...) with full CRUD. See [Supported REST Methods](https://docs.arunprakashg.com/wordpress_client/endpoints/).
 - **Typed results**: `WordpressResponse<T>` is a success or a failure; failures classify into a sealed `WordpressFailure`.
+- **Flutter packages**: [ready-made widgets](https://docs.arunprakashg.com/wordpress_client/widgets/) for a post list and sign-in, or the same parts without a look for [your own design](https://docs.arunprakashg.com/wordpress_client/own-design/).
 - **Runs everywhere**: Dart VM, Flutter on every platform, and the web, including WebAssembly.
 - **Works with the address people type**: `WordpressClient.connect('example.com')` finds the REST API, also in a sub-directory, with plain permalinks or with a renamed `wp-json`.
 - **Self-hosted, WordPress.com and Jetpack** sites, and every site of a multisite network.
