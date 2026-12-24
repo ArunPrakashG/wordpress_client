@@ -1,3 +1,9 @@
+## 10.3.1
+
+Fixed
+
+- `WordpressClient.generic()` works again; in 10.3.0 it always threw "Null check operator used on a null value". (#133)
+
 ## 10.3.0
 
 Added

@@ -45,7 +45,7 @@
 
 ```yaml
 dependencies:
-  wordpress_client: ^10.3.0
+  wordpress_client: ^10.3.1
 ```
 
 Requires Dart `>=3.0.0`. Works on the Dart VM, Flutter and the web (`dart compile js` and `dart compile wasm`). On the web, upload media with `CreateMediaRequest.fromBytes`.
