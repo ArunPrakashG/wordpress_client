@@ -57,7 +57,11 @@ final class Content {
 
   /// The rendered content as plain text: no HTML tags, and entities such as
   /// `&#8217;` turned into characters. Empty when [rendered] is null.
-  String get parsedText => parseHtmlString(rendered ?? '');
+  String get parsedText =>
+      _parsedTexts[this] ??= parseHtmlString(rendered ?? '');
+
+  /// Kept because widgets read [parsedText] on every build.
+  static final Expando<String> _parsedTexts = Expando();
 
   /// Converts the [Content] instance to a JSON map.
   ///

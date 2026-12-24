@@ -112,8 +112,7 @@ final class Search implements ISelfRepresentative {
         deepHash(rawId) ^
         deepHash(type) ^
         deepHash(subType) ^
-        deepHash(url) ^
-        deepHash(self);
+        deepHash(url);
   }
 
   @override

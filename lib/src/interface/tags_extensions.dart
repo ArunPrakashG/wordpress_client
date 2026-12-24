@@ -22,20 +22,12 @@ final class TagsExtensions implements IInterfaceExtensions<Tag, int> {
     int perPage = 100,
     RequestContext? context,
   }) async {
-    final first = await _iface
-        .list(ListTagRequest(perPage: perPage, context: context))
-        .then((r) => r.asSuccess());
-    final totalPages = first.totalPagesCount;
-    final all = <Tag>[...first.data];
-    for (var p = 2; p <= totalPages; p++) {
-      final next = await _iface
-          .list(
-            ListTagRequest(page: p, perPage: perPage, context: context),
-          )
-          .then((r) => r.asSuccess());
-      all.addAll(next.data);
-    }
-    return all;
+    final all = await _iface.listAll(
+      ListTagRequest(context: context),
+      perPage: perPage,
+    );
+
+    return all.asSuccess().data;
   }
 }
 

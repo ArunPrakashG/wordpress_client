@@ -45,7 +45,7 @@
 
 ```yaml
 dependencies:
-  wordpress_client: ^10.3.1
+  wordpress_client: ^10.4.0
 ```
 
 Requires Dart `>=3.0.0`. Works on the Dart VM, Flutter and the web (`dart compile js` and `dart compile wasm`). On the web, upload media with `CreateMediaRequest.fromBytes`.
@@ -249,7 +249,7 @@ More: [Fluent Queries](https://github.com/ArunPrakashG/wordpress_client/wiki/Flu
 ## Paginate
 
 ```dart
-// Everything in one response (use maxItems to cap it)
+// Everything in one response, a few pages at a time (use maxItems to cap it)
 final all = await client.posts.listAll(ListPostRequest(), maxItems: 1000);
 
 // Lazily, one response per page
@@ -302,9 +302,9 @@ GET responses are cached per URL, query and credential. A write evicts only the 
 Keep the cache across app restarts:
 
 ```dart
-import 'package:wordpress_client/io.dart'; // FileCacheStore, FileWriteQueueStore (not on the web)
+import 'package:wordpress_client/io.dart'; // DirectoryCacheStore, FileWriteQueueStore (not on the web)
 
-b.withMiddleware(CacheMiddleware(cache: FileCacheStore('$dir/wp_cache.json')))
+b.withMiddleware(CacheMiddleware(cache: DirectoryCacheStore('$dir/wp_cache')))
 
 // any text storage, including the web
 final cache = JsonCacheStore(

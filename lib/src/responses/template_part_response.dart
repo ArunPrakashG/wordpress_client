@@ -140,6 +140,5 @@ final class TemplatePart implements ISelfRepresentative {
       deepHash(hasThemeFile) ^
       (author?.hashCode ?? 0) ^
       (modified?.hashCode ?? 0) ^
-      (area?.hashCode ?? 0) ^
-      deepHash(self);
+      (area?.hashCode ?? 0);
 }

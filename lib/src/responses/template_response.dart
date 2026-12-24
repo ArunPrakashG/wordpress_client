@@ -174,6 +174,5 @@ final class Template implements ISelfRepresentative {
       deepHash(hasThemeFile) ^
       (author?.hashCode ?? 0) ^
       (modified?.hashCode ?? 0) ^
-      (isCustom?.hashCode ?? 0) ^
-      deepHash(self);
+      (isCustom?.hashCode ?? 0);
 }

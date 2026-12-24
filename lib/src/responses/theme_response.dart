@@ -131,8 +131,7 @@ final class WordpressTheme implements ISelfRepresentative {
       (themeSupports?.hashCode ?? 0) ^
       deepHash(themeUri) ^
       deepHash(requiresPhp) ^
-      deepHash(requiresWp) ^
-      deepHash(self);
+      deepHash(requiresWp);
 }
 
 /// Old name of [WordpressTheme]. It clashes with Flutter's `Theme`.

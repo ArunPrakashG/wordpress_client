@@ -95,6 +95,5 @@ final class Taxonomy implements ISelfRepresentative {
       deepHash(visibility) ^
       deepHash(labels) ^
       deepHash(capabilities) ^
-      deepHash(metaBox) ^
-      deepHash(self);
+      deepHash(metaBox);
 }

@@ -158,6 +158,5 @@ final class Navigation implements ISelfRepresentative {
       (template?.hashCode ?? 0) ^
       (guid?.hashCode ?? 0) ^
       (title?.hashCode ?? 0) ^
-      (content?.hashCode ?? 0) ^
-      deepHash(self);
+      (content?.hashCode ?? 0);
 }

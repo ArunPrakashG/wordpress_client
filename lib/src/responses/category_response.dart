@@ -128,8 +128,7 @@ class Category implements ISelfRepresentative {
         deepHash(slug) ^
         deepHash(taxonomy) ^
         deepHash(parent) ^
-        deepHash(meta) ^
-        deepHash(self);
+        deepHash(meta);
   }
 
   @override

@@ -12,6 +12,7 @@ import 'request_executor_base.dart';
 import 'utilities/codable_map/codable_map.dart';
 import 'utilities/find_rest_api.dart';
 import 'utilities/helpers.dart';
+import 'utilities/io/http_adapter.dart';
 import 'utilities/plain_permalink_interceptor.dart';
 import 'utilities/rest_root.dart';
 
@@ -89,7 +90,7 @@ final class WordpressClient implements IDisposable {
 
     final typeMap = CodableMap();
     final interfaces = <InterfaceKey<dynamic>, dynamic>{};
-    final client = Dio();
+    final client = Dio()..httpClientAdapter = createHttpAdapter();
     final middlewares = configuration.middlewares ?? <IWordpressMiddleware>[];
 
     return WordpressClient._(
@@ -226,7 +227,8 @@ final class WordpressClient implements IDisposable {
 
     final typeMap = CodableMap();
     final interfaces = <InterfaceKey<dynamic>, dynamic>{};
-    final client = instance ?? Dio();
+    final client =
+        instance ?? (Dio()..httpClientAdapter = createHttpAdapter());
     final middlewares = configuration.middlewares ?? <IWordpressMiddleware>[];
 
     return WordpressClient._(
@@ -1512,6 +1514,7 @@ final class WordpressClient implements IDisposable {
     clearDiscoveryCache();
     clearMiddlewares();
     _typeMap.clear();
+    closeIdleConnections(_requester._client.httpClientAdapter);
     _isDisposed = true;
   }
 }

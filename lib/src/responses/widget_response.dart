@@ -80,8 +80,7 @@ final class WordpressWidget implements ISelfRepresentative {
       deepHash(sidebar) ^
       (rendered?.hashCode ?? 0) ^
       (renderedForm?.hashCode ?? 0) ^
-      (instance?.hashCode ?? 0) ^
-      deepHash(self);
+      (instance?.hashCode ?? 0);
 }
 
 /// The old name of [WordpressWidget]. It clashes with Flutter's `Widget`.

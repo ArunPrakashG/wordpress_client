@@ -290,8 +290,7 @@ final class Media implements ISelfRepresentative {
         deepHash(mediaDetails) ^
         deepHash(post) ^
         deepHash(sourceUrl) ^
-        deepHash(missingImageSizes) ^
-        deepHash(self);
+        deepHash(missingImageSizes);
   }
 
   @override

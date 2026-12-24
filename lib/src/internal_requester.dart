@@ -650,16 +650,15 @@ final class InternalRequester extends IRequestExecutor {
   }
 
   void _triggerStatistics(String requestUrl) {
-    _endPointStatistics[requestUrl] =
-        (_endPointStatistics[requestUrl] ?? 0) + 1;
-
-    if (_statisticsCallback == null) {
+    final callback = _statisticsCallback;
+    if (callback == null) {
       return;
     }
 
-    _statisticsCallback!(
+    callback(
       requestUrl,
-      _endPointStatistics[requestUrl]!,
+      _endPointStatistics[requestUrl] =
+          (_endPointStatistics[requestUrl] ?? 0) + 1,
     );
   }
 }

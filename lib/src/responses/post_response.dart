@@ -294,8 +294,7 @@ class Post implements ISelfRepresentative {
         deepHash(categories) ^
         deepHash(tags) ^
         deepHash(featuredImageUrl) ^
-        deepHash(authorMeta) ^
-        deepHash(self);
+        deepHash(authorMeta);
   }
 
   @override

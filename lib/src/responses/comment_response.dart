@@ -195,8 +195,7 @@ final class Comment implements ISelfRepresentative {
         deepHash(status) ^
         deepHash(type) ^
         deepHash(authorAvatarUrls) ^
-        deepHash(meta) ^
-        deepHash(self);
+        deepHash(meta);
   }
 
   @override

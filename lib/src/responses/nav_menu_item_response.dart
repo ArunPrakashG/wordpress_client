@@ -167,6 +167,5 @@ final class NavMenuItem implements ISelfRepresentative {
       (invalid?.hashCode ?? 0) ^
       (menus?.hashCode ?? 0) ^
       (meta?.hashCode ?? 0) ^
-      (title?.hashCode ?? 0) ^
-      deepHash(self);
+      (title?.hashCode ?? 0);
 }

@@ -29,20 +29,12 @@ final class PagesExtensions
     int perPage = 100,
     RequestContext? context,
   }) async {
-    final first = await _iface
-        .list(ListPageRequest(perPage: perPage, context: context))
-        .then((r) => r.asSuccess());
-    final totalPages = first.totalPagesCount;
-    final all = <WordpressPage>[...first.data];
-    for (var p = 2; p <= totalPages; p++) {
-      final next = await _iface
-          .list(
-            ListPageRequest(page: p, perPage: perPage, context: context),
-          )
-          .then((r) => r.asSuccess());
-      all.addAll(next.data);
-    }
-    return all;
+    final all = await _iface.listAll(
+      ListPageRequest(context: context),
+      perPage: perPage,
+    );
+
+    return all.asSuccess().data;
   }
 }
 

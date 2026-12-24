@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import '../../wordpress_client.dart';
 
@@ -53,15 +54,7 @@ base mixin ListOperation<T, R extends IRequest> on IRequestInterface {
     final base = await request.build(baseUrl);
 
     yield* walkPages<T>(
-      (page, size) => executor.list<T>(
-        base.copyWith(
-          queryParameters: <String, dynamic>{
-            ...?base.queryParameters,
-            'page': page,
-            'per_page': size,
-          },
-        ),
-      ),
+      (page, size) => executor.list<T>(_pageOf(base, page, size)),
       startPage: startPage,
       perPage: perPage,
       maxPages: maxPages,
@@ -75,6 +68,9 @@ base mixin ListOperation<T, R extends IRequest> on IRequestInterface {
   /// is the full result size) and the summed duration. Its raw data is null. The first failed page
   /// aborts and is returned as is; items already fetched are discarded.
   ///
+  /// After the first page, up to four are fetched at the same time. Set
+  /// `maxConcurrentRequests` on the client to allow fewer.
+  ///
   /// [maxItems] stops fetching once that many items were collected and trims
   /// the result to it. Use it as a safety valve on large sites.
   Future<WordpressResponse<List<T>>> listAll(
@@ -83,8 +79,16 @@ base mixin ListOperation<T, R extends IRequest> on IRequestInterface {
     int? maxPages,
     int? maxItems,
   }) async {
+    final base = await request.build(baseUrl);
+
     return collectPages<T>(
-      listPages(request, perPage: perPage, maxPages: maxPages),
+      walkPages<T>(
+        (page, size) => executor.list<T>(_pageOf(base, page, size)),
+        perPage: perPage,
+        maxPages: maxPages,
+        ahead: pagesAhead,
+        aheadItems: maxItems,
+      ),
       maxItems: maxItems,
     );
   }
@@ -107,38 +111,80 @@ base mixin ListOperation<T, R extends IRequest> on IRequestInterface {
   }
 }
 
+WordpressRequest _pageOf(WordpressRequest base, int page, int perPage) {
+  return base.copyWith(
+    queryParameters: <String, dynamic>{
+      ...?base.queryParameters,
+      'page': page,
+      'per_page': perPage,
+    },
+  );
+}
+
+/// How many pages `listAll` fetches at the same time.
+const int pagesAhead = 4;
+
 /// Fetches pages through [fetch] until the last one, lazily.
 ///
 /// Stops at the first failure (after yielding it), at `X-WP-TotalPages`, when
 /// a page comes back shorter than [perPage], or after [maxPages] pages.
+///
+/// Once the first page has told how many there are, up to [ahead] pages are
+/// fetched at the same time, but none that [aheadItems] items do not call for.
+/// They are still emitted in order.
 Stream<WordpressResponse<List<T>>> walkPages<T>(
   Future<WordpressResponse<List<T>>> Function(int page, int perPage) fetch, {
   int startPage = 1,
   int perPage = 100,
   int? maxPages,
+  int ahead = 1,
+  int? aheadItems,
 }) async* {
   assert(startPage >= 1, 'startPage must be at least 1');
   assert(perPage >= 1, 'perPage must be at least 1');
   assert(maxPages == null || maxPages >= 1, 'maxPages must be at least 1');
 
-  var fetched = 0;
+  final limit = maxPages == null ? null : startPage + maxPages - 1;
+  // A page may hold fewer items than asked for, so this only limits how far
+  // to read ahead, not where to stop.
+  final aheadLimit = aheadItems == null
+      ? null
+      : startPage + (aheadItems / perPage).ceil() - 1;
+  final coming = Queue<Future<WordpressResponse<List<T>>>>();
+  var requested = startPage - 1;
+
+  void request() {
+    // Pages that turn out not to be needed may fail unnoticed.
+    coming.add(fetch(++requested, perPage)..ignore());
+  }
+
+  request();
 
   for (var page = startPage;; page++) {
-    final response = await fetch(page, perPage);
+    final response = await coming.removeFirst();
 
     yield response;
-    fetched++;
 
     if (response is! WordpressSuccessResponse<List<T>>) {
       return;
     }
 
+    // Read again on every page: posts may come and go meanwhile.
     final totalPages = response.totalPagesCount;
     final isLast =
         totalPages > 0 ? page >= totalPages : response.data.length < perPage;
 
-    if (isLast || (maxPages != null && fetched >= maxPages)) {
+    if (isLast || (limit != null && page >= limit)) {
       return;
+    }
+
+    final last = totalPages > 0 ? totalPages : page + 1;
+    while (requested < page + 1 ||
+        (coming.length < ahead &&
+            requested < last &&
+            (limit == null || requested < limit) &&
+            (aheadLimit == null || requested < aheadLimit))) {
+      request();
     }
   }
 }
