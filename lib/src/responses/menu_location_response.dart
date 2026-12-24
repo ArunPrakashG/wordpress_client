@@ -55,5 +55,5 @@ final class MenuLocation implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      name.hashCode ^ description.hashCode ^ menu.hashCode ^ self.hashCode;
+      deepHash(name) ^ deepHash(description) ^ deepHash(menu) ^ deepHash(self);
 }

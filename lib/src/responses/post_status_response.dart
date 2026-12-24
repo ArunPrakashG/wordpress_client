@@ -92,17 +92,17 @@ final class PostStatus implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      slug.hashCode ^
-      name.hashCode ^
-      public.hashCode ^
-      private.hashCode ^
-      protected.hashCode ^
-      queryable.hashCode ^
-      excludeFromSearch.hashCode ^
-      showInList.hashCode ^
-      showInAdminAllList.hashCode ^
-      showInAdminStatusList.hashCode ^
-      dateFloating.hashCode ^
-      links.hashCode ^
-      self.hashCode;
+      deepHash(slug) ^
+      deepHash(name) ^
+      deepHash(public) ^
+      deepHash(private) ^
+      deepHash(protected) ^
+      deepHash(queryable) ^
+      deepHash(excludeFromSearch) ^
+      deepHash(showInList) ^
+      deepHash(showInAdminAllList) ^
+      deepHash(showInAdminStatusList) ^
+      deepHash(dateFloating) ^
+      deepHash(links) ^
+      deepHash(self);
 }

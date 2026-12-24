@@ -95,15 +95,15 @@ final class Sidebar implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      name.hashCode ^
-      description.hashCode ^
-      className.hashCode ^
-      beforeWidget.hashCode ^
-      afterWidget.hashCode ^
-      beforeTitle.hashCode ^
-      afterTitle.hashCode ^
-      status.hashCode ^
-      widgets.hashCode ^
-      self.hashCode;
+      deepHash(id) ^
+      deepHash(name) ^
+      deepHash(description) ^
+      deepHash(className) ^
+      deepHash(beforeWidget) ^
+      deepHash(afterWidget) ^
+      deepHash(beforeTitle) ^
+      deepHash(afterTitle) ^
+      deepHash(status) ^
+      deepHash(widgets) ^
+      deepHash(self);
 }

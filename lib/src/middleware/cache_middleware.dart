@@ -282,7 +282,17 @@ class CacheMiddleware implements IWordpressMiddleware {
     }
 
     final segments = uri.pathSegments;
-    final marker = segments.indexOf('wp-json');
+    var marker = segments.indexOf('wp-json');
+    if (marker < 0) {
+      // A renamed REST prefix: .../api/wp/v2/posts/5
+      final core = segments.lastIndexOf('wp');
+      if (core > 0 &&
+          core + 1 < segments.length &&
+          segments[core + 1] == 'v2') {
+        marker = core - 1;
+      }
+    }
+
     if (marker < 0 || segments.length < marker + 4) {
       return null;
     }

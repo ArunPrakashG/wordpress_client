@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../wordpress_client.dart';
 import '../constants.dart';
+import '../utilities/rest_root.dart';
 
 /// A registered GraphQL query or mutation that can be reused.
 ///
@@ -128,12 +129,9 @@ final class GraphQLInterface extends IRequestInterface {
   /// - REST: https://example.com/blog/wp-json/wp/v2 -> GraphQL: https://example.com/blog/graphql
   Uri get _graphqlEndpoint {
     final restBase = baseUrl;
-    final segments = List<String>.from(restBase.pathSegments);
-    final wpJsonIndex = segments.indexOf('wp-json');
 
-    // Keep everything before 'wp-json' as the site path prefix, if present.
-    final sitePrefix =
-        wpJsonIndex > 0 ? segments.sublist(0, wpJsonIndex) : <String>[];
+    // Keep everything before the REST root as the site path prefix, if any.
+    final sitePrefix = sitePathSegments(restBase) ?? const <String>[];
 
     return Uri(
       scheme: restBase.scheme,

@@ -52,14 +52,14 @@ class Post implements ISelfRepresentative {
     return Post(
       id: castOrElse(json['id']),
       date: parseDateIfNotNull(castOrElse(json['date'])),
-      dateGmt: parseDateIfNotNull(castOrElse(json['date_gmt'])),
+      dateGmt: parseGmtDateIfNotNull(castOrElse(json['date_gmt'])),
       guid: castOrElse(
         json['guid'],
         transformer: (value) => Content.fromJson(value as Map<String, dynamic>),
       ),
       password: castOrElse(json['password']),
       modified: parseDateIfNotNull(castOrElse(json['modified'])),
-      modifiedGmt: parseDateIfNotNull(castOrElse(json['modified_gmt'])),
+      modifiedGmt: parseGmtDateIfNotNull(castOrElse(json['modified_gmt'])),
       slug: castOrElse(json['slug'], orElse: () => '')!,
       status: getContentStatusFromValue(castOrElse(json['status'])),
       type: castOrElse(json['type']),
@@ -267,35 +267,35 @@ class Post implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        date.hashCode ^
-        dateGmt.hashCode ^
-        guid.hashCode ^
-        password.hashCode ^
-        modified.hashCode ^
-        modifiedGmt.hashCode ^
-        slug.hashCode ^
-        status.hashCode ^
-        type.hashCode ^
-        link.hashCode ^
-        title.hashCode ^
-        content.hashCode ^
-        excerpt.hashCode ^
-        author.hashCode ^
-        featuredMedia.hashCode ^
-        commentStatus.hashCode ^
-        pingStatus.hashCode ^
-        sticky.hashCode ^
-        template.hashCode ^
-        permalinkTemplate.hashCode ^
-        generatedSlug.hashCode ^
-        meta.hashCode ^
-        format.hashCode ^
-        categories.hashCode ^
-        tags.hashCode ^
-        featuredImageUrl.hashCode ^
-        authorMeta.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(date) ^
+        deepHash(dateGmt) ^
+        deepHash(guid) ^
+        deepHash(password) ^
+        deepHash(modified) ^
+        deepHash(modifiedGmt) ^
+        deepHash(slug) ^
+        deepHash(status) ^
+        deepHash(type) ^
+        deepHash(link) ^
+        deepHash(title) ^
+        deepHash(content) ^
+        deepHash(excerpt) ^
+        deepHash(author) ^
+        deepHash(featuredMedia) ^
+        deepHash(commentStatus) ^
+        deepHash(pingStatus) ^
+        deepHash(sticky) ^
+        deepHash(template) ^
+        deepHash(permalinkTemplate) ^
+        deepHash(generatedSlug) ^
+        deepHash(meta) ^
+        deepHash(format) ^
+        deepHash(categories) ^
+        deepHash(tags) ^
+        deepHash(featuredImageUrl) ^
+        deepHash(authorMeta) ^
+        deepHash(self);
   }
 
   @override

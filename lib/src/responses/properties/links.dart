@@ -168,17 +168,17 @@ final class Links {
   /// The hash code is based on all properties of the instance.
   @override
   int get hashCode {
-    return self.hashCode ^
-        collection.hashCode ^
-        about.hashCode ^
-        author.hashCode ^
-        replies.hashCode ^
-        versionHistory.hashCode ^
-        predecessorVersion.hashCode ^
-        wpFeaturedmedia.hashCode ^
-        wpAttachment.hashCode ^
-        wpTerm.hashCode ^
-        curies.hashCode;
+    return deepHash(self) ^
+        deepHash(collection) ^
+        deepHash(about) ^
+        deepHash(author) ^
+        deepHash(replies) ^
+        deepHash(versionHistory) ^
+        deepHash(predecessorVersion) ^
+        deepHash(wpFeaturedmedia) ^
+        deepHash(wpAttachment) ^
+        deepHash(wpTerm) ^
+        deepHash(curies);
   }
 
   /// Returns a string representation of the [Links] instance.

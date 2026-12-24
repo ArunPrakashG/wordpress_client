@@ -12,8 +12,8 @@ extension PostsQuerySeed on PostsInterface {
 
 // Pages
 extension PagesQuerySeed on PagesInterface {
-  ListQueryBuilder<Page, ListPageRequest> get query =>
-      listQuery<Page, ListPageRequest>(
+  ListQueryBuilder<WordpressPage, ListPageRequest> get query =>
+      listQuery<WordpressPage, ListPageRequest>(
         interface: this,
         seed: ListPageRequest(),
       );
@@ -185,8 +185,8 @@ extension StatusesQuerySeed on StatusesInterface {
 
 // Themes
 extension ThemesQuerySeed on ThemesInterface {
-  ListQueryBuilder<Theme, ListThemeRequest> get query =>
-      listQuery<Theme, ListThemeRequest>(
+  ListQueryBuilder<WordpressTheme, ListThemeRequest> get query =>
+      listQuery<WordpressTheme, ListThemeRequest>(
         interface: this,
         seed: ListThemeRequest(),
       );

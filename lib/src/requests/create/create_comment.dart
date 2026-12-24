@@ -88,7 +88,7 @@ final class CreateCommentRequest extends IRequest {
       ..addIfNotNull('content', content)
       ..addIfNotNull('parent', parent)
       ..addIfNotNull('post', post)
-      ..addIfNotNull('status', status?.name)
+      ..addIfNotNull('status', status?.wireName)
       ..addIfNotNull('date', date?.toIso8601String())
       ..addIfNotNull('date_gmt', dateGmt?.toIso8601String())
       ..addIfNotNull('meta', meta)

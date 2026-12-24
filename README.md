@@ -25,6 +25,7 @@
 - **Typed REST client** for 30+ endpoints (posts, pages, media, users, comments, taxonomies, blocks, templates, navigation, widgets, settings, themes, ...) with full CRUD. See [Supported REST Methods](https://github.com/ArunPrakashG/wordpress_client/wiki/Supported-REST-Methods).
 - **Typed results**: `WordpressResponse<T>` is a success or a failure; failures classify into a sealed `WordpressFailure`.
 - **Runs everywhere**: Dart VM, Flutter on every platform, and the web, including WebAssembly.
+- **Works with the address people type**: `WordpressClient.connect('example.com')` finds the REST API, also in a sub-directory, with plain permalinks or with a renamed `wp-json`.
 - **Self-hosted, WordPress.com and Jetpack** sites, and every site of a multisite network.
 - **Auth**: Application Passwords (including the browser "authorize application" flow), JWT (two plugins), OAuth2 bearer tokens for WordPress.com, or your own `IAuthorization`. Credentials never follow the client to another origin.
 - **Resilience**: opt-in retries with backoff and `Retry-After`.
@@ -44,7 +45,7 @@
 
 ```yaml
 dependencies:
-  wordpress_client: ^10.2.0
+  wordpress_client: ^10.3.0
 ```
 
 Requires Dart `>=3.0.0`. Works on the Dart VM, Flutter and the web (`dart compile js` and `dart compile wasm`). On the web, upload media with `CreateMediaRequest.fromBytes`.
@@ -52,14 +53,19 @@ Requires Dart `>=3.0.0`. Works on the Dart VM, Flutter and the web (`dart compil
 ## Quick start
 
 ```dart
-import 'package:wordpress_client/wordpress_client.dart';
+import 'package:wordpress_client/flutter.dart'; // in a Flutter app
+// import 'package:wordpress_client/wordpress_client.dart'; // anywhere else
 
 // From the site root (resolves <site>/wp-json/wp/v2)
 final client = WordpressClient.forSite(
   siteUrl: Uri.parse('https://example.com'),
 );
 
-// Or from the REST base URL
+// Or from whatever address the user typed: looks up the REST API first
+final found = await WordpressClient.connect('example.com');
+
+// Or from the REST base URL. A site with plain permalinks works too:
+// https://example.com/?rest_route=/wp/v2
 final same = WordpressClient(
   baseUrl: Uri.parse('https://example.com/wp-json/wp/v2'),
 );
@@ -68,13 +74,17 @@ final response = await client.posts.list(ListPostRequest(perPage: 10));
 
 switch (response) {
   case WordpressSuccessResponse():
-    print(response.data.map((p) => p.title?.rendered)); // List<Post>
+    print(response.data.map((p) => p.title?.parsedText)); // List<Post>, plain text
   case WordpressFailureResponse():
     print('${response.code}: ${response.message}');
 }
 ```
 
 Create the client once and reuse it. Call `client.dispose()` when done.
+
+`flutter.dart` has everything except four names that Flutter uses too: `Page`, `Theme`, `Widget` and `Category`. Use `WordpressPage`, `WordpressTheme`, `WordpressWidget` and `WordpressCategory` instead. The package itself does not depend on Flutter.
+
+`connect` trusts the site to say where its API is. If you send credentials to a site you do not know, call `WordpressClient.findRestApi(address)` first and check the host.
 
 ## Configure
 
@@ -225,7 +235,7 @@ final res = await client.posts.query
     .withPerPage(20)
     .execute();
 
-final bySlug = await client.pages.extensions.findBySlug('about'); // Page?
+final bySlug = await client.pages.extensions.findBySlug('about'); // WordpressPage?
 
 // One request instead of three: embed the author and featured image
 final embedded = await client.posts.query.withEmbed(['author', 'wp:featuredmedia']).execute();
@@ -383,6 +393,8 @@ if (r.wasQueued) showSnack('Saved, will sync when online');
 final sync = await queue.flush(client);          // when connectivity returns
 print('${sync.sent.length} sent, ${sync.rejected.length} refused, ${sync.remaining} left');
 ```
+
+If the user has been signed out, `flush` stops, keeps every write and returns the 401 in `stoppedBy`; sign in and flush again.
 
 Only JSON writes that failed to connect are queued (timeouts only with `queueOnTimeout: true`, because the server may have processed them).
 

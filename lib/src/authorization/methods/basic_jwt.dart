@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../../utilities/helpers.dart';
+import '../../utilities/rest_root.dart';
 import '../authorization_base.dart';
 import 'useful_jwt.dart';
 
@@ -47,7 +48,6 @@ final class BasicJwtAuth extends IAuthorization {
   });
 
   String? _encryptedAccessToken;
-  DateTime? _lastAuthorizedTime;
   bool _hasValidatedOnce = false;
   Dio? _client;
 
@@ -57,13 +57,6 @@ final class BasicJwtAuth extends IAuthorization {
   /// Checks if the current authentication is valid.
   @override
   bool get isValidAuth => !isNullOrEmpty(_encryptedAccessToken);
-
-  /// Checks if the current authentication has expired.
-  bool get _isAuthExpiried {
-    return _lastAuthorizedTime != null &&
-        DateTime.now().difference(_lastAuthorizedTime!).inHours >
-            (DAYS_UNTIL_TOKEN_EXPIRY * 24);
-  }
 
   /// Authorizes the user with the provided credentials.
   ///
@@ -88,14 +81,8 @@ final class BasicJwtAuth extends IAuthorization {
       return false;
     }
 
-    if (!_isAuthExpiried &&
-        !_hasValidatedOnce &&
-        !isNullOrEmpty(_encryptedAccessToken)) {
-      return validate();
-    }
-
     final response = await _client!.post<dynamic>(
-      baseUrl.replace(path: 'wp-json/jwt-auth/v1/token').toString(),
+      _endpoint('token'),
       data: {
         'username': userName,
         'password': password,
@@ -103,10 +90,11 @@ final class BasicJwtAuth extends IAuthorization {
       options: Options(
         method: 'POST',
         contentType: 'application/x-www-form-urlencoded',
+        validateStatus: _anyStatus,
       ),
     );
 
-    if (response.statusCode != 200 || response.data == null) {
+    if (response.statusCode != 200 || response.data is! Map) {
       return false;
     }
 
@@ -120,12 +108,25 @@ final class BasicJwtAuth extends IAuthorization {
 
     _encryptedAccessToken = token;
 
-    if (_encryptedAccessToken != null) {
-      _lastAuthorizedTime = DateTime.now();
-    }
-
     return _hasValidatedOnce = !isNullOrEmpty(_encryptedAccessToken);
   }
+
+  /// Drops the rejected token and signs in again.
+  @override
+  Future<bool> renewAuthorization() {
+    _encryptedAccessToken = null;
+    _hasValidatedOnce = false;
+
+    return authorize();
+  }
+
+  /// The URL of a route of the JWT plugin, under the site's own REST root.
+  String _endpoint(String route) =>
+      restRoot(baseUrl, 'jwt-auth/v1/$route').toString();
+
+  /// Lets error answers through, so that wrong credentials read as "not
+  /// authorized" instead of throwing.
+  static bool _anyStatus(int? status) => true;
 
   /// Checks if the user is currently authenticated.
   ///
@@ -162,9 +163,10 @@ final class BasicJwtAuth extends IAuthorization {
 
     final authUrl = await generateAuthUrl();
     final response = await _client!.post<dynamic>(
-      'wp-json/jwt-auth/v1/token/validate',
+      _endpoint('token/validate'),
       options: Options(
         method: 'POST',
+        validateStatus: _anyStatus,
         headers: <String, dynamic>{
           'Authorization': authUrl,
         },
@@ -178,7 +180,7 @@ final class BasicJwtAuth extends IAuthorization {
     events?.onResponse?.call(response.data);
 
     return _hasValidatedOnce =
-        (response.data['code'] as String) == 'jwt_auth_valid_token';
+        response.data is Map && response.data['code'] == 'jwt_auth_valid_token';
   }
 
   /// Generates an authentication URL with the current token.

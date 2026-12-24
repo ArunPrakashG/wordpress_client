@@ -125,7 +125,7 @@ class wordpress_client_helper
 
     function on_related_posts($request)
     {
-        $post_id = $request->get_param('id');
+        $post_id = $request->get_param('post_id');
 
         $related_posts = get_posts(
             array(

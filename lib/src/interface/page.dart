@@ -12,8 +12,8 @@ import '../../wordpress_client.dart';
 /// Reference: https://developer.wordpress.org/rest-api/reference/pages/
 final class PagesInterface extends IRequestInterface
     with
-        CreateOperation<Page, CreatePageRequest>,
+        CreateOperation<WordpressPage, CreatePageRequest>,
         DeleteOperation<DeletePageRequest>,
-        RetrieveOperation<Page, RetrievePageRequest>,
-        UpdateOperation<Page, UpdatePageRequest>,
-        ListOperation<Page, ListPageRequest> {}
+        RetrieveOperation<WordpressPage, RetrievePageRequest>,
+        UpdateOperation<WordpressPage, UpdatePageRequest>,
+        ListOperation<WordpressPage, ListPageRequest> {}

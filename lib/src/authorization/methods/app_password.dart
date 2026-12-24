@@ -62,4 +62,8 @@ final class AppPasswordAuth extends IAuthorization {
 
   @override
   String get scheme => 'Basic';
+
+  /// There is nothing to renew: a rejected credential stays rejected.
+  @override
+  Future<bool> renewAuthorization() async => false;
 }

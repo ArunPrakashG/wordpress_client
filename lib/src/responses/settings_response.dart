@@ -133,25 +133,25 @@ final class Settings implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      self.hashCode ^
-      title.hashCode ^
-      description.hashCode ^
-      url.hashCode ^
-      email.hashCode ^
-      timezone.hashCode ^
-      dateFormat.hashCode ^
-      timeFormat.hashCode ^
-      startOfWeek.hashCode ^
-      language.hashCode ^
-      useSmilies.hashCode ^
-      defaultCategory.hashCode ^
-      defaultPostFormat.hashCode ^
-      postsPerPage.hashCode ^
-      showOnFront.hashCode ^
-      pageOnFront.hashCode ^
-      pageForPosts.hashCode ^
-      defaultPingStatus.hashCode ^
-      defaultCommentStatus.hashCode ^
-      siteLogo.hashCode ^
-      siteIcon.hashCode;
+      deepHash(self) ^
+      deepHash(title) ^
+      deepHash(description) ^
+      deepHash(url) ^
+      deepHash(email) ^
+      deepHash(timezone) ^
+      deepHash(dateFormat) ^
+      deepHash(timeFormat) ^
+      deepHash(startOfWeek) ^
+      deepHash(language) ^
+      deepHash(useSmilies) ^
+      deepHash(defaultCategory) ^
+      deepHash(defaultPostFormat) ^
+      deepHash(postsPerPage) ^
+      deepHash(showOnFront) ^
+      deepHash(pageOnFront) ^
+      deepHash(pageForPosts) ^
+      deepHash(defaultPingStatus) ^
+      deepHash(defaultCommentStatus) ^
+      deepHash(siteLogo) ^
+      deepHash(siteIcon);
 }

@@ -36,10 +36,10 @@ final class Tag implements ISelfRepresentative {
       id: castOrElse(json['id']),
       count: castOrElse(json['count'], orElse: () => 0)!,
       description: castOrElse(json['description']),
-      link: castOrElse(json['link']),
+      link: castOrElse(json['link'], orElse: () => '')!,
       name: castOrElse(json['name']),
-      slug: castOrElse(json['slug']),
-      taxonomy: castOrElse(json['taxonomy']),
+      slug: castOrElse(json['slug'], orElse: () => '')!,
+      taxonomy: castOrElse(json['taxonomy'], orElse: () => '')!,
       meta: castOrElse(json['meta']),
       self: json,
     );
@@ -108,15 +108,15 @@ final class Tag implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        count.hashCode ^
-        description.hashCode ^
-        link.hashCode ^
-        name.hashCode ^
-        slug.hashCode ^
-        taxonomy.hashCode ^
-        meta.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(count) ^
+        deepHash(description) ^
+        deepHash(link) ^
+        deepHash(name) ^
+        deepHash(slug) ^
+        deepHash(taxonomy) ^
+        deepHash(meta) ^
+        deepHash(self);
   }
 
   @override

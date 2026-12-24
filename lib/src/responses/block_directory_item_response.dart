@@ -25,10 +25,10 @@ class BlockDirectoryItem implements ISelfRepresentative {
 
   factory BlockDirectoryItem.fromJson(Map<String, dynamic> json) =>
       BlockDirectoryItem(
-        name: json['name'] as String,
-        title: json['title'] as String,
+        name: json['name'] as String? ?? '',
+        title: json['title'] as String? ?? '',
         description: json['description'] as String?,
-        id: json['id'] as String,
+        id: '${json['id'] ?? ''}',
         rating: castOrElse(json['rating']),
         ratingCount: castOrElse(json['rating_count']),
         activeInstalls: castOrElse(json['active_installs']),

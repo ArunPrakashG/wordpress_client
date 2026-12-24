@@ -66,9 +66,9 @@ final class GlobalStyles implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
+      deepHash(id) ^
       (styles?.hashCode ?? 0) ^
       (settings?.hashCode ?? 0) ^
       (title?.hashCode ?? 0) ^
-      self.hashCode;
+      deepHash(self);
 }

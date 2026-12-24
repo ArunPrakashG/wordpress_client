@@ -75,7 +75,7 @@ final class ListCommentRequest extends IRequest {
       ..addIfNotNull('parent', parent?.join(','))
       ..addIfNotNull('parent_exclude', parentExclude?.join(','))
       ..addIfNotNull('post', post?.join(','))
-      ..addIfNotNull('status', status?.name)
+      ..addIfNotNull('status', status?.wireName)
       ..addIfNotNull('type', type)
       ..addIfNotNull('password', password)
       ..addAllIfNotNull(extra)

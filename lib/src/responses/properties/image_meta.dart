@@ -137,18 +137,18 @@ final class ImageMeta {
 
   @override
   int get hashCode {
-    return aperture.hashCode ^
-        credit.hashCode ^
-        camera.hashCode ^
-        caption.hashCode ^
-        createdTimestamp.hashCode ^
-        copyright.hashCode ^
-        focalLength.hashCode ^
-        iso.hashCode ^
-        shutterSpeed.hashCode ^
-        title.hashCode ^
-        orientation.hashCode ^
-        keywords.hashCode;
+    return deepHash(aperture) ^
+        deepHash(credit) ^
+        deepHash(camera) ^
+        deepHash(caption) ^
+        deepHash(createdTimestamp) ^
+        deepHash(copyright) ^
+        deepHash(focalLength) ^
+        deepHash(iso) ^
+        deepHash(shutterSpeed) ^
+        deepHash(title) ^
+        deepHash(orientation) ^
+        deepHash(keywords);
   }
 
   @override

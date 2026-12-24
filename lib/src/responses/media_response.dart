@@ -56,13 +56,13 @@ final class Media implements ISelfRepresentative {
     return Media(
       id: castOrElse(json['id']),
       date: parseDateIfNotNull(json['date']),
-      dateGmt: parseDateIfNotNull(json['date_gmt']),
+      dateGmt: parseGmtDateIfNotNull(json['date_gmt']),
       guid: castOrElse(
         json['guid'],
         transformer: (value) => Content.fromJson(value as Map<String, dynamic>),
       ),
       modified: parseDateIfNotNull(json['modified']),
-      modifiedGmt: parseDateIfNotNull(json['modified_gmt']),
+      modifiedGmt: parseGmtDateIfNotNull(json['modified_gmt']),
       slug: castOrElse(json['slug']),
       status: getMediaFilterStatusFromValue(json['status'] as String?),
       type: castOrElse(json['type']),
@@ -264,34 +264,34 @@ final class Media implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        date.hashCode ^
-        dateGmt.hashCode ^
-        guid.hashCode ^
-        modified.hashCode ^
-        modifiedGmt.hashCode ^
-        slug.hashCode ^
-        status.hashCode ^
-        type.hashCode ^
-        link.hashCode ^
-        permalinkTemplate.hashCode ^
-        generatedSlug.hashCode ^
-        title.hashCode ^
-        author.hashCode ^
-        commentStatus.hashCode ^
-        pingStatus.hashCode ^
-        template.hashCode ^
-        meta.hashCode ^
-        description.hashCode ^
-        caption.hashCode ^
-        altText.hashCode ^
-        mediaType.hashCode ^
-        mimeType.hashCode ^
-        mediaDetails.hashCode ^
-        post.hashCode ^
-        sourceUrl.hashCode ^
-        missingImageSizes.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(date) ^
+        deepHash(dateGmt) ^
+        deepHash(guid) ^
+        deepHash(modified) ^
+        deepHash(modifiedGmt) ^
+        deepHash(slug) ^
+        deepHash(status) ^
+        deepHash(type) ^
+        deepHash(link) ^
+        deepHash(permalinkTemplate) ^
+        deepHash(generatedSlug) ^
+        deepHash(title) ^
+        deepHash(author) ^
+        deepHash(commentStatus) ^
+        deepHash(pingStatus) ^
+        deepHash(template) ^
+        deepHash(meta) ^
+        deepHash(description) ^
+        deepHash(caption) ^
+        deepHash(altText) ^
+        deepHash(mediaType) ^
+        deepHash(mimeType) ^
+        deepHash(mediaDetails) ^
+        deepHash(post) ^
+        deepHash(sourceUrl) ^
+        deepHash(missingImageSizes) ^
+        deepHash(self);
   }
 
   @override

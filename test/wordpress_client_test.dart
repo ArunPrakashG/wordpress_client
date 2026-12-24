@@ -204,7 +204,7 @@ Future<void> main() async {
         );
 
         expect(200, response.code);
-        expect(response.asSuccess().data, isA<List<Page>>());
+        expect(response.asSuccess().data, isA<List<WordpressPage>>());
       },
     );
   });

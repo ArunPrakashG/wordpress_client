@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import '../../enums.dart';
 import '../../utilities/helpers.dart';
+import '../../utilities/rest_root.dart';
 import '../authorization_base.dart';
 import 'cookie_store.dart';
 
@@ -56,7 +57,6 @@ final class UsefulJwtAuth extends IAuthorization {
   final String? device;
 
   String? _encryptedAccessToken;
-  DateTime? _lastAuthorizedTime;
   bool _hasValidatedOnce = false;
   Dio? _client;
   CookieStore? _cookies;
@@ -67,12 +67,6 @@ final class UsefulJwtAuth extends IAuthorization {
   /// Checks if the current authentication is valid.
   @override
   bool get isValidAuth => !isNullOrEmpty(_encryptedAccessToken);
-
-  /// Checks if the current authentication has expired.
-  bool get _isAuthExpiried =>
-      _lastAuthorizedTime != null &&
-      DateTime.now().difference(_lastAuthorizedTime!).inHours >
-          (DAYS_UNTILS_TOKEN_EXPIRY * 24);
 
   /// Authorizes the user with the provided credentials.
   ///
@@ -97,12 +91,6 @@ final class UsefulJwtAuth extends IAuthorization {
       return false;
     }
 
-    if (!_isAuthExpiried &&
-        !_hasValidatedOnce &&
-        !isNullOrEmpty(_encryptedAccessToken)) {
-      return validate();
-    }
-
     // Try using refresh_token cookie if present (no credentials)
     try {
       if (_cookies != null) {
@@ -110,13 +98,14 @@ final class UsefulJwtAuth extends IAuthorization {
             _cookies!.cookiesFor(baseUrl).containsKey('refresh_token');
         if (hasRefreshCookie) {
           final resp = await _client!.post<dynamic>(
-            baseUrl.replace(path: 'wp-json/jwt-auth/v1/token').toString(),
+            _endpoint('token'),
             data: {
               if (device != null && device!.isNotEmpty) 'device': device,
             },
             options: Options(
               method: HttpMethod.post.name,
               contentType: 'application/x-www-form-urlencoded',
+              validateStatus: _anyStatus,
               followRedirects: true,
               maxRedirects: 10,
             ),
@@ -126,7 +115,6 @@ final class UsefulJwtAuth extends IAuthorization {
               (resp.data['success'] == true)) {
             _encryptedAccessToken = resp.data?['data']?['token'] as String?;
             if (_encryptedAccessToken != null) {
-              _lastAuthorizedTime = DateTime.now();
               _hasValidatedOnce = true;
               return true;
             }
@@ -138,7 +126,7 @@ final class UsefulJwtAuth extends IAuthorization {
     }
 
     final response = await _client!.post<dynamic>(
-      baseUrl.replace(path: 'wp-json/jwt-auth/v1/token').toString(),
+      _endpoint('token'),
       data: {
         'username': userName,
         'password': password,
@@ -147,6 +135,7 @@ final class UsefulJwtAuth extends IAuthorization {
       options: Options(
         method: HttpMethod.post.name,
         contentType: 'application/x-www-form-urlencoded',
+        validateStatus: _anyStatus,
         followRedirects: true,
         maxRedirects: 10,
       ),
@@ -158,18 +147,33 @@ final class UsefulJwtAuth extends IAuthorization {
 
     events?.onResponse?.call(response.data);
 
-    if (response.data['data'] == null || !(response.data['success'] as bool)) {
+    if (response.data is! Map ||
+        response.data['data'] is! Map ||
+        response.data['success'] != true) {
       return false;
     }
 
     _encryptedAccessToken = response.data?['data']?['token'] as String?;
 
-    if (_encryptedAccessToken != null) {
-      _lastAuthorizedTime = DateTime.now();
-    }
-
     return _hasValidatedOnce = !isNullOrEmpty(_encryptedAccessToken);
   }
+
+  /// Drops the rejected token and signs in again.
+  @override
+  Future<bool> renewAuthorization() {
+    _encryptedAccessToken = null;
+    _hasValidatedOnce = false;
+
+    return authorize();
+  }
+
+  /// The URL of a route of the JWT plugin, under the site's own REST root.
+  String _endpoint(String route) =>
+      restRoot(baseUrl, 'jwt-auth/v1/$route').toString();
+
+  /// Lets error answers through, so that wrong credentials read as "not
+  /// authorized" instead of throwing.
+  static bool _anyStatus(int? status) => true;
 
   /// Checks if the user is currently authenticated.
   ///
@@ -206,9 +210,10 @@ final class UsefulJwtAuth extends IAuthorization {
 
     final authUrl = await generateAuthUrl();
     final response = await _client!.post<dynamic>(
-      'wp-json/jwt-auth/v1/token/validate',
+      _endpoint('token/validate'),
       options: Options(
         method: 'POST',
+        validateStatus: _anyStatus,
         headers: <String, dynamic>{
           'Authorization': authUrl,
         },
@@ -221,7 +226,7 @@ final class UsefulJwtAuth extends IAuthorization {
 
     events?.onResponse?.call(response.data);
     return _hasValidatedOnce =
-        (response.data['code'] as String) == 'jwt_auth_valid_token';
+        response.data is Map && response.data['code'] == 'jwt_auth_valid_token';
   }
 
   /// Generates an authentication URL with the current token.
@@ -271,13 +276,14 @@ final class UsefulJwtAuth extends IAuthorization {
 
     // First, try using token endpoint with refresh cookie sent automatically by cookie manager
     final resp = await _client!.post<dynamic>(
-      baseUrl.replace(path: 'wp-json/jwt-auth/v1/token').toString(),
+      _endpoint('token'),
       data: {
         if (device != null && device!.isNotEmpty) 'device': device,
       },
       options: Options(
         method: HttpMethod.post.name,
         contentType: 'application/x-www-form-urlencoded',
+        validateStatus: _anyStatus,
         followRedirects: true,
         maxRedirects: 10,
       ),
@@ -289,7 +295,6 @@ final class UsefulJwtAuth extends IAuthorization {
       final token = resp.data?['data']?['token'] as String?;
       if (!isNullOrEmpty(token)) {
         _encryptedAccessToken = token;
-        _lastAuthorizedTime = DateTime.now();
         _hasValidatedOnce = true;
         return true;
       }
@@ -297,13 +302,14 @@ final class UsefulJwtAuth extends IAuthorization {
 
     // Fallback to explicit refresh endpoint to rotate refresh token cookie
     final refreshResp = await _client!.post<dynamic>(
-      baseUrl.replace(path: 'wp-json/jwt-auth/v1/token/refresh').toString(),
+      _endpoint('token/refresh'),
       data: {
         if (device != null && device!.isNotEmpty) 'device': device,
       },
       options: Options(
         method: HttpMethod.post.name,
         contentType: 'application/x-www-form-urlencoded',
+        validateStatus: _anyStatus,
         followRedirects: true,
         maxRedirects: 10,
       ),
@@ -312,13 +318,14 @@ final class UsefulJwtAuth extends IAuthorization {
     // After refresh, try obtaining a new access token again
     if (refreshResp.statusCode == 200) {
       final again = await _client!.post<dynamic>(
-        baseUrl.replace(path: 'wp-json/jwt-auth/v1/token').toString(),
+        _endpoint('token'),
         data: {
           if (device != null && device!.isNotEmpty) 'device': device,
         },
         options: Options(
           method: HttpMethod.post.name,
           contentType: 'application/x-www-form-urlencoded',
+          validateStatus: _anyStatus,
         ),
       );
 
@@ -328,7 +335,6 @@ final class UsefulJwtAuth extends IAuthorization {
         final token = again.data?['data']?['token'] as String?;
         if (!isNullOrEmpty(token)) {
           _encryptedAccessToken = token;
-          _lastAuthorizedTime = DateTime.now();
           _hasValidatedOnce = true;
           return true;
         }

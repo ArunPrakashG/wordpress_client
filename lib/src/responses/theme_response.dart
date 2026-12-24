@@ -6,8 +6,8 @@ import '../utilities/self_representive_base.dart';
 
 /// Represents a WordPress Theme (wp/v2/themes).
 @immutable
-final class Theme implements ISelfRepresentative {
-  const Theme({
+final class WordpressTheme implements ISelfRepresentative {
+  const WordpressTheme({
     required this.stylesheet,
     required this.self,
     this.name,
@@ -27,8 +27,8 @@ final class Theme implements ISelfRepresentative {
     this.requiresWp,
   });
 
-  factory Theme.fromJson(Map<String, dynamic> json) {
-    return Theme(
+  factory WordpressTheme.fromJson(Map<String, dynamic> json) {
+    return WordpressTheme(
       stylesheet: castOrElse(json['stylesheet'], orElse: () => '')!,
       name: castOrElse(json['name']),
       version: castOrElse(json['version']),
@@ -92,7 +92,7 @@ final class Theme implements ISelfRepresentative {
       };
 
   @override
-  bool operator ==(covariant Theme other) {
+  bool operator ==(covariant WordpressTheme other) {
     if (identical(this, other)) return true;
     final eq = const DeepCollectionEquality().equals;
     return other.stylesheet == stylesheet &&
@@ -116,21 +116,25 @@ final class Theme implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      stylesheet.hashCode ^
-      name.hashCode ^
-      version.hashCode ^
-      author.hashCode ^
-      authorUri.hashCode ^
-      description.hashCode ^
-      isBlockTheme.hashCode ^
-      tags.hashCode ^
-      template.hashCode ^
-      textDomain.hashCode ^
-      status.hashCode ^
+      deepHash(stylesheet) ^
+      deepHash(name) ^
+      deepHash(version) ^
+      deepHash(author) ^
+      deepHash(authorUri) ^
+      deepHash(description) ^
+      deepHash(isBlockTheme) ^
+      deepHash(tags) ^
+      deepHash(template) ^
+      deepHash(textDomain) ^
+      deepHash(status) ^
       (screenshot?.hashCode ?? 0) ^
       (themeSupports?.hashCode ?? 0) ^
-      themeUri.hashCode ^
-      requiresPhp.hashCode ^
-      requiresWp.hashCode ^
-      self.hashCode;
+      deepHash(themeUri) ^
+      deepHash(requiresPhp) ^
+      deepHash(requiresWp) ^
+      deepHash(self);
 }
+
+/// Old name of [WordpressTheme]. It clashes with Flutter's `Theme`.
+@Deprecated('Use WordpressTheme. Theme will be removed in 11.0.')
+typedef Theme = WordpressTheme;

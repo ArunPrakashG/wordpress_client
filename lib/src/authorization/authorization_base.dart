@@ -44,7 +44,9 @@ abstract base class IAuthorization {
   });
 
   /// The base URL of the WordPress site.
-  late final Uri baseUrl;
+  ///
+  /// Set by [initialize], which can run more than once.
+  late Uri baseUrl;
 
   /// The username for authentication.
   final String userName;
@@ -119,6 +121,20 @@ abstract base class IAuthorization {
   ///
   /// Returns a [Future<bool>] indicating whether authorization was successful (true) or failed (false).
   Future<bool> authorize();
+
+  /// Gets a new credential after the server answered a request with 401.
+  ///
+  /// Returns true when the request should be sent again with the value that
+  /// [generateAuthUrl] now returns. By default it calls [validate] and, if
+  /// that fails, [authorize]. Methods with a token that expires should drop
+  /// the old token first; methods with nothing to renew should return false.
+  Future<bool> renewAuthorization() async {
+    if (await validate()) {
+      return true;
+    }
+
+    return authorize();
+  }
 
   /// Generates the authorization header string after [authorize] is called.
   ///

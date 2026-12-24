@@ -48,9 +48,9 @@ final class Search implements ISelfRepresentative {
       id: parsedId,
       rawId: castOrElse(json['id']),
       title: castOrElse(json['title']),
-      type: castOrElse(json['type']),
-      subType: castOrElse(json['subtype']),
-      url: castOrElse(json['url']),
+      type: castOrElse(json['type'], orElse: () => '')!,
+      subType: castOrElse(json['subtype'], orElse: () => '')!,
+      url: castOrElse(json['url'], orElse: () => '')!,
       self: json,
     );
   }
@@ -107,13 +107,13 @@ final class Search implements ISelfRepresentative {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        title.hashCode ^
-        rawId.hashCode ^
-        type.hashCode ^
-        subType.hashCode ^
-        url.hashCode ^
-        self.hashCode;
+    return deepHash(id) ^
+        deepHash(title) ^
+        deepHash(rawId) ^
+        deepHash(type) ^
+        deepHash(subType) ^
+        deepHash(url) ^
+        deepHash(self);
   }
 
   @override

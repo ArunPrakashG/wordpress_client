@@ -31,7 +31,7 @@ final class AuthorMeta {
   /// [json] is a map containing the author metadata as returned by the API.
   factory AuthorMeta.fromJson(Map<String, dynamic> json) {
     return AuthorMeta(
-      id: castOrElse(json['ID']),
+      id: castOrElse(json['ID'], orElse: () => '')!,
       userNicename: castOrElse(json['user_nicename']),
       userRegistered: parseDateIfNotNull(castOrElse(json['user_registered'])),
       displayName: castOrElse(json['display_name']),
@@ -88,10 +88,10 @@ final class AuthorMeta {
 
   @override
   int get hashCode {
-    return id.hashCode ^
-        userNicename.hashCode ^
-        userRegistered.hashCode ^
-        displayName.hashCode;
+    return deepHash(id) ^
+        deepHash(userNicename) ^
+        deepHash(userRegistered) ^
+        deepHash(displayName);
   }
 
   @override

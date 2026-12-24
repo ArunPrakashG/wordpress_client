@@ -35,7 +35,7 @@ final class Navigation implements ISelfRepresentative {
     return Navigation(
       id: castOrElse(json['id'], orElse: () => 0)!,
       date: parseDateIfNotNull(castOrElse(json['date'])),
-      dateGmt: parseDateIfNotNull(castOrElse(json['date_gmt'])),
+      dateGmt: parseGmtDateIfNotNull(castOrElse(json['date_gmt'])),
       guid: castOrElse(
         json['guid'],
         transformer: (v) => Content.fromJson(v as Map<String, dynamic>),
@@ -54,7 +54,7 @@ final class Navigation implements ISelfRepresentative {
       ),
       password: castOrElse(json['password']),
       modified: parseDateIfNotNull(castOrElse(json['modified'])),
-      modifiedGmt: parseDateIfNotNull(castOrElse(json['modified_gmt'])),
+      modifiedGmt: parseGmtDateIfNotNull(castOrElse(json['modified_gmt'])),
       template: castOrElse(json['template']),
       self: json,
     );
@@ -145,11 +145,11 @@ final class Navigation implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      slug.hashCode ^
-      link.hashCode ^
-      status.hashCode ^
-      type.hashCode ^
+      deepHash(id) ^
+      deepHash(slug) ^
+      deepHash(link) ^
+      deepHash(status) ^
+      deepHash(type) ^
       (password?.hashCode ?? 0) ^
       (date?.hashCode ?? 0) ^
       (dateGmt?.hashCode ?? 0) ^
@@ -159,5 +159,5 @@ final class Navigation implements ISelfRepresentative {
       (guid?.hashCode ?? 0) ^
       (title?.hashCode ?? 0) ^
       (content?.hashCode ?? 0) ^
-      self.hashCode;
+      deepHash(self);
 }

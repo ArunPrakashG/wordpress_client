@@ -52,4 +52,8 @@ final class BearerTokenAuth extends IAuthorization {
 
   @override
   String toString() => 'BearerTokenAuth(token: <hidden>)';
+
+  /// There is nothing to renew: a rejected credential stays rejected.
+  @override
+  Future<bool> renewAuthorization() async => false;
 }

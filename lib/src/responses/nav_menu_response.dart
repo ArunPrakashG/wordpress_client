@@ -88,12 +88,12 @@ final class NavMenu implements ISelfRepresentative {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      name.hashCode ^
-      slug.hashCode ^
+      deepHash(id) ^
+      deepHash(name) ^
+      deepHash(slug) ^
       (description?.hashCode ?? 0) ^
       (meta?.hashCode ?? 0) ^
-      locations.hashCode ^
+      deepHash(locations) ^
       (autoAdd?.hashCode ?? 0) ^
-      self.hashCode;
+      deepHash(self);
 }
