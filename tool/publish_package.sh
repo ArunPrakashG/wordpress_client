@@ -19,6 +19,7 @@ cd "$copy"
 flutter pub get
 flutter analyze lib test
 flutter test
+rm -rf build .dart_tool pubspec.lock example/build example/.dart_tool
 if [[ ${2:-} == --publish ]]; then
   dart pub publish --force
 else
